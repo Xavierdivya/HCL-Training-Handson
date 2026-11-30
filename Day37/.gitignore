@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+PrivateStorage/
+wwwroot/uploads/
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+tmp/
+out-tsc/
+*.log
+
+# Secrets / Local overrides
+appsettings.Local.json
+.env

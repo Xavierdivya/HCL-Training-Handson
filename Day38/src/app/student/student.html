@@ -1,0 +1,7 @@
+<h2>Student Information</h2>
+
+<app-student-details [student]="data" (studentSelected)="onStudentSelected($event)"> </app-student-details>
+
+@if (selectedStudent) {
+  <p>Selected Student: {{ selectedStudent.name }}</p>
+}
