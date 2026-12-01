@@ -80,4 +80,23 @@ it('should reject invalid email format', async () => {
 
   expect(loginButton.disabled).toBe(true);
 });
+
+it('should enable login button when valid email and password are provided', async () => {
+  const compiled = fixture.nativeElement as HTMLElement;
+  const emailInput = compiled.querySelector('input[type="email"]') as HTMLInputElement;
+  const passwordInput = compiled.querySelector('input[type="password"]') as HTMLInputElement;
+
+  emailInput.value = 'valid@example.com';
+  passwordInput.value = 'validpassword';
+
+  emailInput.dispatchEvent(new Event('input'));
+  passwordInput.dispatchEvent(new Event('input'));
+
+  await fixture.whenStable();
+  fixture.detectChanges();
+
+  const loginButton = compiled.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+  expect(loginButton.disabled).toBe(false);
+});
 });
