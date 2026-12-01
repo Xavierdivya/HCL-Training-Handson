@@ -23,4 +23,34 @@ describe('Login', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h3')?.textContent).toContain('Enrollora Login');
   });
+
+  it('should display the email input', () => {
+  const compiled = fixture.nativeElement as HTMLElement;
+  const emailInput = compiled.querySelector('input[type="email"]');
+
+  expect(emailInput).toBeTruthy();
+});
+
+  it('should display the password input', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const passwordInput = compiled.querySelector('input[type="password"]');
+    
+    expect(passwordInput).toBeTruthy();
+  });
+
+  it('should display the login button', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const loginButton = compiled.querySelector('button[type="submit"]');  
+    
+    expect(loginButton).toBeTruthy();
+  });   
+
+  it('should disable login button initilly', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const loginButton = compiled.querySelector('button[type="submit"]') as HTMLButtonElement;
+    
+    expect(loginButton.disabled).toBe(true);
+  });
+
+  
 });
