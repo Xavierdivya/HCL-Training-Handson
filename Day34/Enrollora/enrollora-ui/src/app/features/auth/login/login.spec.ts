@@ -59,4 +59,10 @@ describe('Login', () => {
     expect(emailInput.required).toBe(true);
   });
 
+  it('should mark password input as required',() => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const passwordInput = compiled.querySelector('input[type="password"]') as HTMLInputElement; 
+
+    expect(passwordInput.required).toBe(true);
+  });
 });
