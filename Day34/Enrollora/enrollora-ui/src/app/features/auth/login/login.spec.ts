@@ -52,6 +52,7 @@ describe('Login', () => {
     expect(loginButton.disabled).toBe(true);
   });
 
+  
   it('should mark email input as required',() => {
     const compiled = fixture.nativeElement as HTMLElement;
     const emailInput = compiled.querySelector('input[type="email"]') as HTMLInputElement;
