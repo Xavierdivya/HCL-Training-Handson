@@ -1,0 +1,31 @@
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+bin/
+obj/
+
+# Visual Studio generated files
+*.cache
+*.log
+
+# Test results
+TestResults/
+
+# NuGet packages
+*.nupkg
+*.snupkg
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Local environment files
+.env
+.env.*
+!.env.example
