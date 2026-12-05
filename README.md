@@ -54,11 +54,12 @@ Throughout the training, I work with different programming languages, frameworks
 | Day 32 | Food Menu Management Web App | [View](Day32/) |
 | Day 33 | Full Stack Workflow Revision| [View](Day33/) |
 | Day 34 | Full Stack Application | [View](Day34/) |
-| Day 35 | Full Stack Application | [View](Day35/) |
+| Day 35 | Interview ready Handbook | [View](Day35/) |
 | Day 36 | Mock Hackathon1 | [View](Day36/) |
 | Day 37 | Mock Hackathon2(Anti gravity) | [View](Day37/) |
 | Day 38 | Angular Testing | [View](Day38/) |
 | Day 39 | Angular Testing | [View](Day39/) |
+| Day 40,41,42 | Microservices Learning | [View](Day40_41_42/) |
 
 
 
