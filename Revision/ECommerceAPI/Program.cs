@@ -1,4 +1,5 @@
-
+using ECommerceAPI.Repositories;
+using ECommerceAPI.Services;
 using Microsoft.EntityFrameworkCore;
 using ECommerceAPI.Data;
 
@@ -22,6 +23,13 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Repository dependency injection
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+
+// Service dependency injection
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IProductService, ProductService>();
 
 var app = builder.Build();
 

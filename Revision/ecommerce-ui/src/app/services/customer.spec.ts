@@ -13,8 +13,7 @@ describe('CustomerService', () => {
   let service: CustomerService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'https://localhost:7228/api/customers';
-
+const apiUrl = 'http://localhost:5259/api/customers';
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [

@@ -1,0 +1,144 @@
+
+<div class="container">
+
+  <h1>E-Commerce Product Management</h1>
+
+  <section class="form-section">
+
+    <h2>
+      {{ editingId === null ? 'Add Product' : 'Update Product' }}
+    </h2>
+
+    <form (ngSubmit)="saveProduct()" #productForm="ngForm">
+
+      <input
+        type="text"
+        name="productName"
+        placeholder="Product Name"
+        [(ngModel)]="product.productName"
+        required
+        maxlength="100">
+
+      <textarea
+        name="description"
+        placeholder="Product Description"
+        [(ngModel)]="product.description"
+        maxlength="255">
+      </textarea>
+
+      <input
+        type="number"
+        name="price"
+        placeholder="Price (₹)"
+        [(ngModel)]="product.price"
+        required
+        min="0.01"
+        step="0.01">
+
+      <input
+        type="number"
+        name="stockQuantity"
+        placeholder="Stock Quantity"
+        [(ngModel)]="product.stockQuantity"
+        required
+        min="0"
+        step="1">
+
+      <select
+        name="categoryId"
+        [(ngModel)]="product.categoryId"
+        required
+        [compareWith]="compareCategory">
+
+        <option [ngValue]="0" disabled>Select Category</option>
+
+        <option
+          *ngFor="let c of categories"
+          [ngValue]="c.categoryId">
+          {{ c.categoryName }}
+        </option>
+
+      </select>
+
+      <button
+        type="submit"
+        [disabled]="productForm.invalid || product.categoryId <= 0">
+        {{ editingId === null ? 'Add Product' : 'Update Product' }}
+      </button>
+
+      <button
+        type="button"
+        class="cancel"
+        (click)="resetForm()"
+        *ngIf="editingId !== null">
+        Cancel
+      </button>
+
+    </form>
+
+    <p class="success" *ngIf="successMessage">
+      {{ successMessage }}
+    </p>
+
+    <p class="error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+
+  </section>
+
+  <section class="table-section">
+
+    <h2>Product List</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Product Name</th>
+          <th>Description</th>
+          <th>Price</th>
+          <th>Stock</th>
+          <th>Category</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let p of products">
+          <td>{{ p.productId }}</td>
+          <td>{{ p.productName }}</td>
+          <td>{{ p.description || '-' }}</td>
+          <td>₹{{ p.price }}</td>
+          <td>{{ p.stockQuantity }}</td>
+          <td>{{ p.categoryName }}</td>
+          <td>{{ p.isActive ? 'Active' : 'Inactive' }}</td>
+
+          <td>
+            <button
+              class="edit"
+              type="button"
+              (click)="editProduct(p)">
+              Edit
+            </button>
+
+            <button
+              class="delete"
+              type="button"
+              (click)="deleteProduct(p.productId)">
+              Delete
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="products.length === 0">
+          <td colspan="8">No products found.</td>
+        </tr>
+
+      </tbody>
+    </table>
+
+  </section>
+
+</div>
