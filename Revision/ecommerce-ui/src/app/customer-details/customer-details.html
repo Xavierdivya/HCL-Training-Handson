@@ -1,0 +1,10 @@
+<div *ngIf="customer">
+  <h3>Customer Details</h3>
+
+  <p>ID: {{ customer.customerId }}</p>
+  <p>Name: {{ customer.firstName }} {{ customer.lastName }}</p>
+  <p>Email: {{ customer.email }}</p>
+  <p>Phone: {{ customer.phone }}</p>
+
+  <button (click)="close.emit()">Close</button>
+</div>

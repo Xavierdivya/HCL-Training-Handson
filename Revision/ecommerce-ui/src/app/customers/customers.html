@@ -1,0 +1,130 @@
+
+<div class="container">
+
+  <h1>E-Commerce Customer Management</h1>
+
+  <section class="form-section">
+
+    <h2>
+      {{ editingId === null ? 'Add Customer' : 'Update Customer' }}
+    </h2>
+
+    <form (ngSubmit)="saveCustomer()" #customerForm="ngForm">
+
+      <input
+        type="text"
+        name="firstName"
+        placeholder="First Name"
+        [(ngModel)]="customer.firstName"
+        required
+        maxlength="50">
+
+      <input
+        type="text"
+        name="lastName"
+        placeholder="Last Name"
+        [(ngModel)]="customer.lastName"
+        required
+        maxlength="50">
+
+      <input
+        type="email"
+        name="email"
+        placeholder="Email"
+        [(ngModel)]="customer.email"
+        required
+        email
+        maxlength="100">
+
+      <input
+        type="password"
+        name="password"
+        placeholder="Password (required for new customer)"
+        [(ngModel)]="customer.password"
+        [required]="editingId === null"
+        minlength="8"
+        [disabled]="editingId !== null">
+
+      <input
+        type="tel"
+        name="phone"
+        placeholder="Phone"
+        [(ngModel)]="customer.phone">
+
+      <button type="submit" [disabled]="customerForm.invalid">
+        {{ editingId === null ? 'Add Customer' : 'Update Customer' }}
+      </button>
+
+      <button
+        type="button"
+        class="cancel"
+        (click)="resetForm()"
+        *ngIf="editingId !== null">
+        Cancel
+      </button>
+
+    </form>
+
+    <p class="success" *ngIf="successMessage">
+      {{ successMessage }}
+    </p>
+
+    <p class="error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+
+  </section>
+
+  <section class="table-section">
+
+    <h2>Customer List</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>First Name</th>
+          <th>Last Name</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let c of customers">
+          <td>{{ c.customerId }}</td>
+          <td>{{ c.firstName }}</td>
+          <td>{{ c.lastName }}</td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.phone || '-' }}</td>
+
+          <td>
+            <button class="edit"
+              type="button"
+              (click)="editCustomer(c)">
+              Edit
+            </button>
+
+            <button type="button" (click)="viewCustomer(c)">View</button>
+
+            <button class="delete"
+              type="button"
+              (click)="deleteCustomer(c.customerId)">
+              Delete
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="customers.length === 0">
+          <td colspan="6">No customers found.</td>
+        </tr>
+      </tbody>
+    </table>
+<app-customer-details
+  [customer]="selectedCustomer"
+  (close)="selectedCustomer = null">
+</app-customer-details>
+  </section>
+
+</div>
