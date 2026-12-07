@@ -34,8 +34,7 @@ export class CustomerService {
 
   private http = inject(HttpClient);
 
-private apiUrl = 'https://localhost:7228/api/customers';
-  getCustomers(): Observable<Customer[]> {
+private apiUrl = 'http://localhost:5259/api/customers';  getCustomers(): Observable<Customer[]> {
     return this.http.get<Customer[]>(this.apiUrl);
   }
 

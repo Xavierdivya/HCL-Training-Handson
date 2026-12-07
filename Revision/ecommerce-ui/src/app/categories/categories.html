@@ -1,0 +1,102 @@
+
+<div class="container">
+
+  <h1>E-Commerce Category Management</h1>
+
+  <section class="form-section">
+
+    <h2>
+      {{ editingId === null ? 'Add Category' : 'Update Category' }}
+    </h2>
+
+    <form (ngSubmit)="saveCategory()" #categoryForm="ngForm">
+
+      <input
+        type="text"
+        name="categoryName"
+        placeholder="Category Name"
+        [(ngModel)]="category.categoryName"
+        required
+        maxlength="100">
+
+      <textarea
+        name="description"
+        placeholder="Category Description"
+        [(ngModel)]="category.description"
+        maxlength="255">
+      </textarea>
+
+      <button type="submit" [disabled]="categoryForm.invalid">
+        {{ editingId === null ? 'Add Category' : 'Update Category' }}
+      </button>
+
+      <button
+        type="button"
+        class="cancel"
+        (click)="resetForm()"
+        *ngIf="editingId !== null">
+        Cancel
+      </button>
+
+    </form>
+
+    <p class="success" *ngIf="successMessage">
+      {{ successMessage }}
+    </p>
+
+    <p class="error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+
+  </section>
+
+  <section class="table-section">
+
+    <h2>Category List</h2>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Category Name</th>
+          <th>Description</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let c of categories">
+          <td>{{ c.categoryId }}</td>
+          <td>{{ c.categoryName }}</td>
+          <td>{{ c.description || '-' }}</td>
+          <td>{{ c.isActive ? 'Active' : 'Inactive' }}</td>
+
+          <td>
+            <button
+              class="edit"
+              type="button"
+              (click)="editCategory(c)">
+              Edit
+            </button>
+
+            <button
+              class="delete"
+              type="button"
+              (click)="deleteCategory(c.categoryId)">
+              Delete
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="categories.length === 0">
+          <td colspan="5">No categories found.</td>
+        </tr>
+
+      </tbody>
+    </table>
+
+  </section>
+
+</div>
