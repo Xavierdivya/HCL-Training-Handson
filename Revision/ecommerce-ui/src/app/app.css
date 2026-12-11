@@ -15,7 +15,8 @@
 
 .nav-links {
   display: flex;
-  gap: 20px;
+  align-items: center;
+  gap: 16px;
 }
 
 .nav-links a {
@@ -28,6 +29,26 @@
 .nav-links a.active {
   background: #405b85;
   border-radius: 5px;
+}
+
+.user-info {
+  font-size: 0.9rem;
+  color: #dbe6f7;
+  padding: 0 6px;
+}
+
+.logout-btn {
+  background: #d9534f;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.logout-btn:hover {
+  background: #c9302c;
 }
 
 main {

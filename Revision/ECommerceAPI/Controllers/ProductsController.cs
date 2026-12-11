@@ -2,11 +2,13 @@
 using Microsoft.AspNetCore.Mvc;
 using ECommerceAPI.DTO;
 using ECommerceAPI.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ECommerceAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class ProductsController : ControllerBase
     {
         private readonly IProductService _service;

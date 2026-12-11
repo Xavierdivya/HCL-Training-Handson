@@ -3,11 +3,14 @@ using Microsoft.AspNetCore.Mvc;
 using ECommerceAPI.DTO;
 using ECommerceAPI.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 
 namespace ECommerceAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
+
     public class CategoriesController : ControllerBase
     {
         private readonly ICategoryService _service;

@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -20,6 +20,7 @@ import {
 export class Categories implements OnInit {
 
   private categoryService = inject(CategoryService);
+  private cdr = inject(ChangeDetectorRef);
 
   categories: Category[] = [];
 
@@ -47,12 +48,14 @@ export class Categories implements OnInit {
 
         this.categories = data;
         this.errorMessage = '';
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Initial category loading failed:', error);
 
         this.errorMessage =
           'Unable to load categories. Check API connection.';
+        this.cdr.markForCheck();
       }
     });
   }
