@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CustomerDetails } from '../customer-details/customer-details';
@@ -21,6 +21,7 @@ import {
 export class Customers implements OnInit {
 
   private customerService = inject(CustomerService);
+  private cdr = inject(ChangeDetectorRef);
 
   customers: Customer[] = [];
 
@@ -53,11 +54,13 @@ export class Customers implements OnInit {
 
       this.customers = data;
       this.errorMessage = '';
+      this.cdr.markForCheck();
     },
     error: (error) => {
       console.error('Initial customer loading failed:', error);
 
       this.errorMessage = 'Unable to load customers. Check API connection.';
+      this.cdr.markForCheck();
     }
   });
 }

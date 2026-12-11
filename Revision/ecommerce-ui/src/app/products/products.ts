@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -26,6 +26,7 @@ export class Products implements OnInit {
 
   private productService = inject(ProductService);
   private categoryService = inject(CategoryService);
+  private cdr = inject(ChangeDetectorRef);
 
   products: Product[] = [];
   categories: Category[] = [];
@@ -59,12 +60,14 @@ export class Products implements OnInit {
 
         this.products = data;
         this.errorMessage = '';
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Initial product loading failed:', error);
 
         this.errorMessage =
           'Unable to load products. Check API connection.';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -77,11 +80,13 @@ export class Products implements OnInit {
         console.log('Categories received:', data);
 
         this.categories = data.filter(c => c.isActive);
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Category loading failed:', error);
 
         this.errorMessage = 'Unable to load categories.';
+        this.cdr.markForCheck();
       }
     });
   }

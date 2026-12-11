@@ -3,9 +3,21 @@
   <h2>E-Commerce Management</h2>
 
   <div class="nav-links">
-    <a routerLink="/customers" routerLinkActive="active">Customers</a>
-    <a routerLink="/categories" routerLinkActive="active">Categories</a>
-    <a routerLink="/products" routerLinkActive="active">Products</a>
+    <ng-container *ngIf="isLoggedIn(); else guestLinks">
+      <a routerLink="/customers" routerLinkActive="active">Customers</a>
+      <a *ngIf="isAdmin()" routerLink="/categories" routerLinkActive="active">Categories</a>
+      <a *ngIf="isAdmin()" routerLink="/products" routerLinkActive="active">Products</a>
+
+      <span class="user-info" *ngIf="currentUser() as user">
+        {{ user.name }} ({{ user.role }})
+      </span>
+      <button type="button" class="logout-btn" (click)="logout()">Logout</button>
+    </ng-container>
+
+    <ng-template #guestLinks>
+      <a routerLink="/login" routerLinkActive="active">Login</a>
+      <a routerLink="/register" routerLinkActive="active">Register</a>
+    </ng-template>
   </div>
 </nav>
 
