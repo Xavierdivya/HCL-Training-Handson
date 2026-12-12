@@ -4,7 +4,7 @@
 
 | Check | Result | Details |
 | --- | --- | --- |
-| Backend tests | Passed | 34 passed, 0 failed, including auth, role, catalogue, cart stock, duplicate add, cart isolation and CRUD authorization integration cases. |
+| Backend tests | Passed | 35 passed, 0 failed, including auth, role, email/profile boundary, catalogue, cart stock, duplicate add, cart isolation and CRUD authorization integration cases. |
 | Frontend tests | Passed | 85 passed across 19 test files, including auth, route/navigation, catalogue/cart component and HTTP service cases. |
 | Backend build | Passed | `dotnet build ECommerceAPI/ECommerceAPI.csproj --no-restore`; 0 warnings, 0 errors. |
 | Frontend build | Passed | `npm run build`; production bundle generated. |
@@ -18,6 +18,7 @@
 - Initial catalogue search integration test exposed a case-sensitive in-memory search discrepancy; search was made case-insensitive and the final backend suite passed.
 - Frontend checks caught stale login/navigation expectations, a reactive-form type error, and missing router test providers. These were corrected; the final frontend suite passed.
 - No failures remain in the final test/build results.
+- Registration email validation is capped at the existing 100-character Customer schema limit, preventing accounts that cannot resolve to a cart profile.
 
 ## Scope and limits
 

@@ -27,9 +27,10 @@
           formControlName="email"
           placeholder="Enter your email"
           autocomplete="email"
+          maxlength="100"
         >
         <small *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.invalid">
-          Enter a valid email address.
+          Enter a valid email address (maximum 100 characters).
         </small>
       </div>
 

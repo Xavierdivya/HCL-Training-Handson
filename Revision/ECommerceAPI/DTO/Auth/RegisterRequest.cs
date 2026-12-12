@@ -11,7 +11,7 @@ public class RegisterRequest
 
     [Required]
     [EmailAddress]
-    [StringLength(256)]
+    [StringLength(100)]
     public string Email { get; set; } = string.Empty;
 
     [Required]

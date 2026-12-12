@@ -157,6 +157,21 @@ public class AuthIntegrationTests
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
+    [Fact]
+    public async Task Register_EmailLongerThanCustomerSchemaLimit_Returns400BadRequest()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var tooLongEmail = new string('a', 90) + "@example.com";
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest
+        {
+            Name = "Long Email", Email = tooLongEmail, Password = "Password123!"
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/products")]
     [InlineData("/api/categories")]

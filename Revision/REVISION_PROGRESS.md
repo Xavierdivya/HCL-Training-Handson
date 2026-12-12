@@ -29,7 +29,7 @@
 
 ## Verification
 
-- Backend tests: 34 passed, 0 failed.
+- Backend tests: 35 passed, 0 failed.
 - Frontend tests: 85 passed, 0 failed.
 - Backend build: passed, 0 warnings and 0 errors.
 - Frontend production build: passed.

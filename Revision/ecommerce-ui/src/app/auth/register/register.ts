@@ -43,7 +43,7 @@ export class Register {
     email: ['', [
       Validators.required,
       Validators.email,
-      Validators.maxLength(256)
+      Validators.maxLength(100)
     ]],
     password: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', Validators.required]
