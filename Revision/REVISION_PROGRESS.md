@@ -4,7 +4,7 @@
 
 - Current branch: `revision` (tracking `origin/revision`)
 - Work completed in this session: Day 3 authorization verification/fix and Day 4 product catalogue and cart
-- Last successful code commit: `f1db4c18` — `Complete Day 4 product search and shopping cart`
+- Last successful code commit: `c0cae257` — `Align customer registration with cart profile schema`
 - Database migration: `20261212155257_Day4CartSchemaAlignment` applied successfully to the configured SQL Server database
 
 ## Completed days
@@ -38,10 +38,9 @@
 
 ## Remaining tasks
 
-- Verify the progress-report update and keep unrelated parent-directory untracked files and the existing CategoriesController edit out of all commits.
-- Refresh/check `origin/revision`, then push the verified Day 4 commit without force.
+- No Day 4 implementation tasks remain. A live browser session against the running API was not performed; API integration is covered by WebApplicationFactory tests and the Angular services have HTTP tests.
 - Continue with Day 5 checkout and orders.
 
 ## Exact next step
 
-Verify that `origin/revision` is still at the Day 3 commit, then push `f1db4c18` to `origin/revision` without force.
+After pushing the verified Day 4 commits to `origin/revision`, begin the Day 5 checkout and order workflow.
