@@ -61,7 +61,7 @@ describe('App', () => {
     expect(navText).not.toContain('Products');
   });
 
-  it('should show only Customer navigation for Customer role', () => {
+  it('should show catalogue and cart navigation for Customer role', () => {
     tokenService.saveToken(createJwt('Customer'));
     tokenService.saveUser({ name: 'Divya', email: 'divya@example.com', role: 'Customer' });
 
@@ -69,7 +69,9 @@ describe('App', () => {
     fixture.detectChanges();
 
     const navText = fixture.nativeElement.querySelector('.nav-links')?.textContent ?? '';
-    expect(navText).toContain('Customers');
+    expect(navText).toContain('Catalogue');
+    expect(navText).toContain('Cart');
+    expect(navText).not.toContain('Customers');
     expect(navText).toContain('Divya (Customer)');
     expect(navText).toContain('Logout');
     expect(navText).not.toContain('Categories');

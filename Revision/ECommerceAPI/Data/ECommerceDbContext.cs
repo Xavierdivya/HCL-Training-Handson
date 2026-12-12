@@ -16,6 +16,8 @@ namespace ECommerceAPI.Data
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<Cart> Carts { get; set; }
+        public DbSet<CartItem> CartItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -51,6 +53,32 @@ namespace ECommerceAPI.Data
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();
+
+            modelBuilder.Entity<Cart>()
+                .Property(c => c.CreatedAt)
+                .IsRequired(false);
+            modelBuilder.Entity<Cart>()
+                .HasOne(c => c.Customer)
+                .WithMany()
+                .HasForeignKey(c => c.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_Carts_Customers");
+            modelBuilder.Entity<CartItem>()
+                .HasIndex(i => new { i.CartId, i.ProductId })
+                .IsUnique()
+                .HasDatabaseName("UQ_CartItems_Cart_Product");
+            modelBuilder.Entity<CartItem>()
+                .HasOne(i => i.Cart)
+                .WithMany(c => c.Items)
+                .HasForeignKey(i => i.CartId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CartItems_Carts");
+            modelBuilder.Entity<CartItem>()
+                .HasOne(i => i.Product)
+                .WithMany()
+                .HasForeignKey(i => i.ProductId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CartItems_Products");
         }
     }
 }

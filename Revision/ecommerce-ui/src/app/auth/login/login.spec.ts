@@ -79,7 +79,7 @@ describe('Login', () => {
     expect(component.loginForm.controls.email.touched).toBe(true);
   });
 
-  it('should log in Customer, store token and user, and navigate to /customers', () => {
+  it('should log in Customer, store token and user, and navigate to /catalogue', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.loginForm.setValue({
@@ -110,7 +110,7 @@ describe('Login', () => {
       email: 'divya@example.com',
       role: 'Customer'
     });
-    expect(navigateSpy).toHaveBeenCalledWith(['/customers']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/catalogue']);
   });
 
   it('should log in Admin, store token and user, and navigate to /products', () => {

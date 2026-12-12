@@ -1,0 +1,13 @@
+<section class="catalogue">
+  <header><div><p class="eyebrow">HCL STORE</p><h1>Product catalogue</h1></div><a class="cart-link" routerLink="/cart">Your cart <span *ngIf="cart$ | async as cart">({{ cart.items.length }})</span></a></header>
+  <form class="filters" [formGroup]="queryForm">
+    <label>Search<input formControlName="q" type="search" placeholder="Find a product"></label>
+    <label>Category<select formControlName="categoryId"><option [ngValue]="null">All categories</option><option *ngFor="let c of categories$ | async" [ngValue]="c.categoryId">{{ c.categoryName }}</option></select></label>
+    <label>Min price<input formControlName="minPrice" type="number" min="0"></label><label>Max price<input formControlName="maxPrice" type="number" min="0"></label>
+    <label>Sort<select formControlName="sort"><option value="name">Name A–Z</option><option value="nameDesc">Name Z–A</option><option value="price">Price: low to high</option><option value="priceDesc">Price: high to low</option></select></label>
+  </form><p class="notice" aria-live="polite">{{ message }}</p>
+  <ng-container *ngIf="results$ | async as result"><p class="count">{{ result.totalCount }} products</p><div class="products"><article class="product" *ngFor="let p of result.items">
+    <p class="category">{{ p.categoryName }}</p><h2>{{ p.productName }}</h2><p>{{ p.description || 'Thoughtfully selected for your everyday needs.' }}</p>
+    <footer><strong>₹{{ p.price | number:'1.2-2' }}</strong><span>{{ p.stockQuantity }} in stock</span></footer><button type="button" [disabled]="p.stockQuantity < 1" (click)="add(p.productId)">Add to cart</button>
+  </article></div><nav class="pagination" aria-label="Product pages"><button type="button" (click)="changePage(result.page - 1)" [disabled]="result.page <= 1">Previous</button><span>Page {{ result.page }} of {{ result.totalPages || 1 }}</span><button type="button" (click)="changePage(result.page + 1)" [disabled]="result.page >= result.totalPages">Next</button></nav></ng-container>
+</section>

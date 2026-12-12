@@ -4,7 +4,9 @@
 
   <div class="nav-links">
     <ng-container *ngIf="isLoggedIn(); else guestLinks">
-      <a routerLink="/customers" routerLinkActive="active">Customers</a>
+      <a routerLink="/catalogue" routerLinkActive="active">Catalogue</a>
+      <a *ngIf="!isAdmin()" routerLink="/cart" routerLinkActive="active">Cart</a>
+      <a *ngIf="isAdmin()" routerLink="/customers" routerLinkActive="active">Customers</a>
       <a *ngIf="isAdmin()" routerLink="/categories" routerLinkActive="active">Categories</a>
       <a *ngIf="isAdmin()" routerLink="/products" routerLinkActive="active">Products</a>
 

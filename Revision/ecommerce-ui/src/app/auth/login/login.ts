@@ -59,11 +59,7 @@ export class Login {
         this.loading = false;
         this.cdr.markForCheck();
 
-        if (response.role === 'Admin') {
-          this.router.navigate(['/products']);
-        } else {
-          this.router.navigate(['/customers']);
-        }
+        this.router.navigate([response.role === 'Admin' ? '/products' : '/catalogue']);
       },
       error: (error) => {
         this.loading = false;

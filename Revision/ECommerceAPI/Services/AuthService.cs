@@ -52,6 +52,23 @@ public class AuthService : IAuthService
 
         _context.Users.Add(user);
 
+        // The existing cart schema belongs to Customers, while Day 3 auth
+        // stores credentials in Users. Keep the existing profile table usable
+        // by ensuring a matching profile exists for each new auth customer.
+        var customerExists = await _context.Customers
+            .AnyAsync(c => c.Email.ToLower() == email);
+        if (!customerExists && email.Length <= 100)
+        {
+            var nameParts = request.Name.Trim().Split(' ', 2, StringSplitOptions.TrimEntries);
+            _context.Customers.Add(new Customer
+            {
+                FirstName = nameParts[0][..Math.Min(nameParts[0].Length, 50)],
+                LastName = (nameParts.Length > 1 ? nameParts[1] : "Customer")[..Math.Min(nameParts.Length > 1 ? nameParts[1].Length : "Customer".Length, 50)],
+                Email = email,
+                PasswordHash = user.PasswordHash
+            });
+        }
+
         try
         {
             await _context.SaveChangesAsync();
