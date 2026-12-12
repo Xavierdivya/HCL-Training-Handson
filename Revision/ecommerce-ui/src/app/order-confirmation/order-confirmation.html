@@ -1,0 +1,4 @@
+<section class="confirmation"><p class="check" aria-hidden="true">✓</p><p class="eyebrow">ORDER CONFIRMED</p><h1>Thank you for your order</h1><p *ngIf="loading">Loading your order details…</p><p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="order as current"><p>Order <strong>#{{ current.orderId }}</strong> was placed successfully.</p><p>Payment: {{ current.payment?.status }} · Total: <strong>₹{{ current.total | number:'1.2-2' }}</strong></p><a [routerLink]="['/orders', current.orderId]">View order details</a></ng-container>
+  <a class="secondary" routerLink="/catalogue">Continue shopping</a>
+</section>
