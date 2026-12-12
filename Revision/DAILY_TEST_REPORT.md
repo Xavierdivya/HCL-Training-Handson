@@ -20,7 +20,20 @@
 - No failures remain in the final test/build results.
 - Registration email validation is capped at the existing 100-character Customer schema limit, preventing accounts that cannot resolve to a cart profile.
 
+## Day 5 checkout and order management - 12 December 2026
+
+| Check | Result | Details |
+| --- | --- | --- |
+| Backend tests | Passed | 41 passed, 0 failed, 0 skipped. Covers checkout, trusted price calculation, stock validation, payment success/failure, rollback behavior in the test provider, cancellation/refund/restock, order ownership and role authorization. |
+| Frontend tests | Passed | 90 passed across 21 test files, including checkout validation/component behavior and order service HTTP handling. |
+| Backend build | Passed | `dotnet build ECommerceAPI/ECommerceAPI.csproj --no-restore`; 0 warnings, 0 errors. |
+| Frontend production build | Passed | `npm run build`; production bundle generated. |
+| Database migration | Applied | `20261212162046_Day5OrdersSchemaAlignment` validated existing order schema and added four lookup indexes plus migration history. Existing business rows were preserved. |
+| API integration | Passed | Checkout and order API cases exercised using WebApplicationFactory and EF Core InMemory. |
+| Browser end-to-end | Not run | No supported browser automation session was available. The test workflow avoided submitting a live checkout against the configured database. |
+| Final SQL metadata query | Not verified | A reconnect attempt after migration timed out; migration application itself reported success. No business values were selected. |
+
 ## Scope and limits
 
-- API behavior was exercised through WebApplicationFactory with an in-memory database. The configured SQL Server migration was separately applied and verified; the browser was not run against the live API as a manual end-to-end session.
-- Day 5 checkout/order workflows and later days remain pending.
+- API behavior was exercised through WebApplicationFactory with an in-memory database. The SQL Server migration command reported success. A follow-up metadata query could not reconnect, and the browser was not run against the live API as a manual end-to-end session.
+- Day 6 and later days remain pending.

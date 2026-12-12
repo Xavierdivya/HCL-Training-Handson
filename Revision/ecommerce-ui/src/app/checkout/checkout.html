@@ -1,0 +1,32 @@
+<section class="checkout-page">
+  <a routerLink="/cart">← Back to cart</a><h1>Checkout</h1>
+  <div class="checkout-layout">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <fieldset formGroupName="address"><legend>Delivery address</legend>
+        <div formArrayName="streetLines" class="street-lines">
+          <label *ngFor="let line of streetLines.controls; let i = index">Address line {{ i + 1 }}
+            <input [formControlName]="i" [attr.autocomplete]="i === 0 ? 'address-line1' : 'address-line2'" maxlength="150">
+            <button class="text-button" type="button" *ngIf="i > 0" (click)="removeStreetLine(i)">Remove line</button>
+          </label>
+          <button class="text-button" type="button" *ngIf="streetLines.length < 2" (click)="addStreetLine()">Add address line</button>
+          <p class="validation" *ngIf="form.controls.address.hasError('streetTooLong')">Combined address must be 150 characters or fewer.</p>
+        </div>
+        <label>City<input formControlName="city" autocomplete="address-level2"></label>
+        <label>State<input formControlName="state" autocomplete="address-level1"></label>
+        <label>Postal code<input formControlName="postalCode" autocomplete="postal-code" maxlength="10"></label>
+      </fieldset>
+      <fieldset><legend>Payment method</legend>
+        <label>Choose a simulated payment method
+          <select formControlName="paymentMethod"><option value="Card">Card</option><option value="UPI">UPI</option><option value="NetBanking">Net banking</option><option value="COD">Cash on delivery</option></select>
+        </label><p class="hint">Payments are simulated for this training application.</p>
+      </fieldset>
+      <p class="error" aria-live="polite">{{ error }}</p>
+      <button class="place-order" type="submit" [disabled]="loading || !cart?.items?.length">{{ loading ? 'Processing order…' : 'Place order' }}</button>
+    </form>
+    <aside class="summary"><h2>Order summary</h2><ng-container *ngIf="cart$ | async as currentCart">
+      <p class="empty" *ngIf="!currentCart.items.length">Your cart is empty.</p>
+      <div class="summary-line" *ngFor="let item of currentCart.items"><span>{{ item.productName }} × {{ item.quantity }}</span><strong>₹{{ item.lineTotal | number:'1.2-2' }}</strong></div>
+      <div class="summary-total"><span>Total</span><strong>₹{{ currentCart.total | number:'1.2-2' }}</strong></div>
+    </ng-container></aside>
+  </div>
+</section>

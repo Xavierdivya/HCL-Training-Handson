@@ -1,0 +1,13 @@
+<section class="orders-page"><p class="eyebrow">{{ isAdmin ? 'ADMIN' : 'CUSTOMER' }}</p><h1>{{ isAdmin ? 'Order management' : 'My orders' }}</h1>
+  <p class="error" role="alert" *ngIf="error">{{ error }}</p><p class="loading" *ngIf="loading">Loading orders…</p>
+  <p class="empty" *ngIf="!loading && !error && orders.length === 0">{{ isAdmin ? 'There are no orders yet.' : 'You have not placed an order yet.' }} <a routerLink="/catalogue">Browse the catalogue</a></p>
+  <article class="order-card" *ngFor="let order of orders"><header><div><p>Order #{{ order.orderId }}</p><time>{{ order.orderDate | date:'medium' }}</time></div><span class="status">{{ order.status }}</span></header>
+    <div class="order-meta"><span>{{ order.items.length }} line(s)</span><strong>₹{{ order.total | number:'1.2-2' }}</strong></div>
+    <footer><a [routerLink]="['/orders', order.orderId]">View details</a>
+      <button *ngIf="!isAdmin && order.status === 'Pending'" type="button" [disabled]="workingOrderId === order.orderId" (click)="cancel(order.orderId)">Cancel order</button>
+      <ng-container *ngIf="isAdmin && ['Pending','Confirmed','Shipped'].includes(order.status)"><label class="status-control">Next status
+        <select #nextStatus (change)="updateStatus(order, nextStatus.value)"><option value="">Choose…</option><option *ngIf="order.status === 'Pending'" value="Confirmed">Confirm</option><option *ngIf="order.status === 'Confirmed'" value="Shipped">Ship</option><option *ngIf="order.status === 'Shipped'" value="Delivered">Deliver</option></select>
+      </label><button *ngIf="order.status !== 'Shipped'" type="button" [disabled]="workingOrderId === order.orderId" (click)="cancel(order.orderId)">Cancel</button></ng-container>
+    </footer>
+  </article>
+</section>

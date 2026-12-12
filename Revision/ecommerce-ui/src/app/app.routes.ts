@@ -7,6 +7,10 @@ import { Register } from './auth/register/register';
 import { Login } from './auth/login/login';
 import { Catalogue } from './catalogue/catalogue';
 import { ShoppingCart } from './cart/cart';
+import { Checkout } from './checkout/checkout';
+import { Orders } from './orders/orders';
+import { OrderDetails } from './orders/order-details';
+import { OrderConfirmation } from './order-confirmation/order-confirmation';
 import { authGuard } from './services/auth.guard';
 import { roleGuard } from './services/role.guard';
 
@@ -32,6 +36,26 @@ export const routes: Routes = [
   {
     path: 'cart',
     component: ShoppingCart,
+    canActivate: [authGuard, roleGuard(['Customer'])]
+  },
+  {
+    path: 'checkout',
+    component: Checkout,
+    canActivate: [authGuard, roleGuard(['Customer'])]
+  },
+  {
+    path: 'orders',
+    component: Orders,
+    canActivate: [authGuard, roleGuard(['Customer', 'Admin'])]
+  },
+  {
+    path: 'orders/:id',
+    component: OrderDetails,
+    canActivate: [authGuard, roleGuard(['Customer', 'Admin'])]
+  },
+  {
+    path: 'order-confirmation/:id',
+    component: OrderConfirmation,
     canActivate: [authGuard, roleGuard(['Customer'])]
   },
   {

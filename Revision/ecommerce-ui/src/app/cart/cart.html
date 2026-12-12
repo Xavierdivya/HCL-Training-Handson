@@ -1,6 +1,6 @@
 <section class="cart-page"><a routerLink="/catalogue">← Continue shopping</a><h1>Your shopping cart</h1><p class="error" aria-live="polite">{{ error }}</p>
   <ng-container *ngIf="cart$ | async as cart"><p *ngIf="cart.items.length === 0" class="empty">Your cart is empty.</p>
     <article class="line" *ngFor="let item of cart.items"><div><h2>{{ item.productName }}</h2><p>₹{{ item.unitPrice | number:'1.2-2' }} each · {{ item.stockQuantity }} in stock</p></div><label>Qty <input #qty type="number" min="1" [max]="item.stockQuantity" [value]="item.quantity" (change)="update(item.productId, qty.value)"></label><strong>₹{{ item.lineTotal | number:'1.2-2' }}</strong><button type="button" (click)="remove(item.productId)">Remove</button></article>
-    <footer class="total" *ngIf="cart.items.length"><span>Cart total</span><strong>₹{{ cart.total | number:'1.2-2' }}</strong></footer>
+    <footer class="total" *ngIf="cart.items.length"><span>Cart total</span><strong>₹{{ cart.total | number:'1.2-2' }}</strong><a class="checkout-link" routerLink="/checkout">Continue to checkout</a></footer>
   </ng-container>
 </section>

@@ -1,0 +1,6 @@
+<section class="detail-page"><a routerLink="/orders">← Back to orders</a><p *ngIf="loading">Loading order…</p><p class="error" role="alert" *ngIf="error">{{ error }}</p>
+  <ng-container *ngIf="order as current"><header><div><p class="eyebrow">ORDER DETAILS</p><h1>Order #{{ current.orderId }}</h1><time>{{ current.orderDate | date:'medium' }}</time></div><span class="status">{{ current.status }}</span></header>
+    <div class="detail-grid"><section class="panel"><h2>Items</h2><div class="line" *ngFor="let item of current.items"><div><strong>{{ item.productName }}</strong><p>Qty {{ item.quantity }} · ₹{{ item.unitPrice | number:'1.2-2' }} each</p></div><strong>₹{{ item.lineTotal | number:'1.2-2' }}</strong></div><p class="total">Total <strong>₹{{ current.total | number:'1.2-2' }}</strong></p></section>
+      <section class="panel"><h2>Delivery address</h2><p *ngIf="current.address as address">{{ address.street }}<br>{{ address.city }}, {{ address.state }} {{ address.postalCode }}</p><h2>Payment</h2><p *ngIf="current.payment as payment">{{ payment.method }} · {{ payment.status }}</p></section></div>
+  </ng-container>
+</section>

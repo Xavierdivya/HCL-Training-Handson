@@ -8,6 +8,7 @@ using System.Text.Json;
 using ECommerceAPI.Data;
 using ECommerceAPI.DTOs.Auth;
 using ECommerceAPI.Models;
+using ECommerceAPI.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,6 +29,7 @@ public class AuthApiFactory : WebApplicationFactory<Program>
     public const string TestAudience = "ECommerceAngularClient";
     public static readonly string TestKeyBase64 =
         Convert.ToBase64String(Encoding.UTF8.GetBytes("IntegrationTestSigningKeyAtLeast32Bytes!"));
+    public IPaymentSimulator? PaymentSimulatorOverride { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -41,6 +43,8 @@ public class AuthApiFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<IPaymentSimulator>();
+            services.AddSingleton<IPaymentSimulator>(PaymentSimulatorOverride ?? new SimulatedPaymentProcessor());
             services.RemoveAll<DbContextOptions<ECommerceDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<ECommerceDbContext>>();
             services.RemoveAll<ECommerceDbContext>();
@@ -437,5 +441,176 @@ public class AuthIntegrationTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
             CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30)));
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/cart")).StatusCode);
+    }
+
+    private sealed class DecliningPaymentSimulator : IPaymentSimulator
+    {
+        public Task<bool> ProcessAsync(decimal amount, string method, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+
+    private static async Task SeedCheckoutCartAsync(AuthApiFactory factory, int stock = 5)
+    {
+        await SeedCatalogueAsync(factory);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+        var product = await db.Products.SingleAsync(p => p.ProductId == 1);
+        product.StockQuantity = stock;
+        db.Carts.Add(new Cart
+        {
+            CustomerId = 7,
+            CreatedAt = DateTime.UtcNow,
+            Items = new List<CartItem> { new() { ProductId = product.ProductId, Quantity = 2 } }
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static HttpClient CustomerClient(AuthApiFactory factory, string email = "tokenuser@example.com")
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Customer", DateTime.UtcNow.AddMinutes(30), email: email));
+        return client;
+    }
+
+    private static object ValidCheckoutRequest(string method = "Card") => new
+    {
+        street = "12 Market Road", city = "Pune", state = "Maharashtra", postalCode = "411001", paymentMethod = method,
+        // Extra client-supplied pricing fields are ignored by the API.
+        amount = 0.01, items = new[] { new { productId = 999, quantity = 1, unitPrice = 0.01 } }
+    };
+
+    [Fact]
+    public async Task CheckoutCreatesOrderUsesDatabasePricesDecrementsStockAndClearsCart()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCheckoutCartAsync(factory);
+        using var client = CustomerClient(factory);
+
+        var response = await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var orderId = result.RootElement.GetProperty("orderId").GetInt32();
+        Assert.Equal(200m, result.RootElement.GetProperty("total").GetDecimal());
+        Assert.Equal(100m, result.RootElement.GetProperty("items")[0].GetProperty("unitPrice").GetDecimal());
+        Assert.Equal("Success", result.RootElement.GetProperty("payment").GetProperty("status").GetString());
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+        Assert.Equal(3, (await db.Products.SingleAsync(p => p.ProductId == 1)).StockQuantity);
+        Assert.Equal(1, await db.Orders.CountAsync(o => o.OrderId == orderId));
+        Assert.Equal(1, await db.OrderItems.CountAsync(i => i.OrderId == orderId));
+        Assert.Equal(200m, (await db.Payments.SingleAsync(p => p.OrderId == orderId)).Amount);
+        Assert.Equal(0, await db.CartItems.CountAsync());
+    }
+
+    [Fact]
+    public async Task FailedPaymentRollsBackOrderAddressPaymentAndStockButKeepsCart()
+    {
+        await using var factory = new AuthApiFactory { PaymentSimulatorOverride = new DecliningPaymentSimulator() };
+        await SeedCheckoutCartAsync(factory);
+        using var client = CustomerClient(factory);
+
+        var response = await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest());
+        Assert.Equal(HttpStatusCode.PaymentRequired, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+        Assert.Equal(0, await db.Orders.CountAsync());
+        Assert.Equal(0, await db.OrderItems.CountAsync());
+        Assert.Equal(0, await db.Payments.CountAsync());
+        Assert.Equal(0, await db.Addresses.CountAsync());
+        Assert.Equal(5, (await db.Products.SingleAsync(p => p.ProductId == 1)).StockQuantity);
+        Assert.Equal(1, await db.CartItems.CountAsync());
+    }
+
+    [Fact]
+    public async Task CheckoutRejectsStockChangesEmptyCartAndInvalidPaymentMethod()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCheckoutCartAsync(factory, stock: 1);
+        using var client = CustomerClient(factory);
+
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest("Cash"))).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+            db.CartItems.RemoveRange(db.CartItems);
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest())).StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomersOnlySeeTheirOrdersAndAdminsManageStatusTransitions()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCheckoutCartAsync(factory);
+        using var customer = CustomerClient(factory);
+        var checkout = await customer.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest());
+        using var created = JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+        var orderId = created.RootElement.GetProperty("orderId").GetInt32();
+
+        Assert.Single(await customer.GetFromJsonAsync<JsonElement[]>("/api/orders") ?? Array.Empty<JsonElement>());
+        Assert.Equal(HttpStatusCode.OK, (await customer.GetAsync($"/api/orders/{orderId}")).StatusCode);
+        using var otherCustomer = CustomerClient(factory, "other@example.com");
+        Assert.Empty(await otherCustomer.GetFromJsonAsync<JsonElement[]>("/api/orders") ?? Array.Empty<JsonElement>());
+        Assert.Equal(HttpStatusCode.NotFound, (await otherCustomer.GetAsync($"/api/orders/{orderId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await customer.PatchAsJsonAsync($"/api/orders/{orderId}/status", new { status = "Confirmed" })).StatusCode);
+
+        using var admin = factory.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30)));
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/orders/{orderId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PatchAsJsonAsync($"/api/orders/{orderId}/status", new { status = "Confirmed" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await admin.PatchAsJsonAsync($"/api/orders/{orderId}/status", new { status = "Delivered" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PatchAsJsonAsync($"/api/orders/{orderId}/status", new { status = "Shipped" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PatchAsJsonAsync($"/api/orders/{orderId}/status", new { status = "Delivered" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await customer.PostAsync($"/api/orders/{orderId}/cancel", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task CustomerCancellationRefundsAndRestoresStockOnce()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCheckoutCartAsync(factory);
+        using var client = CustomerClient(factory);
+        var checkout = await client.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest("UPI"));
+        using var created = JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+        var orderId = created.RootElement.GetProperty("orderId").GetInt32();
+
+        var cancelled = await client.PostAsync($"/api/orders/{orderId}/cancel", null);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        using var result = JsonDocument.Parse(await cancelled.Content.ReadAsStringAsync());
+        Assert.Equal("Cancelled", result.RootElement.GetProperty("status").GetString());
+        Assert.Equal("Refunded", result.RootElement.GetProperty("payment").GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"/api/orders/{orderId}/cancel", null)).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+        Assert.Equal(5, (await db.Products.SingleAsync(p => p.ProductId == 1)).StockQuantity);
+    }
+
+    [Fact]
+    public async Task CheckoutRequiresCustomerRole()
+    {
+        await using var factory = new AuthApiFactory();
+        using var anonymous = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonymous.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest())).StatusCode);
+        using var admin = factory.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30)));
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await admin.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest())).StatusCode);
     }
 }
