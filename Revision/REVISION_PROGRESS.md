@@ -62,7 +62,7 @@ Restore safe SQL Server access to confirm and apply the guarded Day 6 migration.
 - Frontend tests: 98 passed across 24 files. Coverage collection was unavailable because neither `@vitest/coverage-v8` nor `@vitest/coverage-istanbul` is installed.
 - Backend build: passed, 0 warnings and 0 errors. Frontend production build: passed.
 - Database: SQL Server connectivity confirmed by read-only EF migration listing. Day 4, Day 5 and Day 6 migration IDs are recorded in `__EFMigrationsHistory`. Day 6 additive Inventory migration applied successfully; no business table was recreated. No checkout/order workflow writes were run against the configured database. Final row-count/schema catalog comparison and browser E2E remain unverified.
-- Migration safety: Day6 Inventory migration `Down` was made non-destructive so rollback retains audit history. This intentionally means EF rollback leaves the Inventory table and data in place.
+- Migration safety: Day6 Inventory migration `Down` was made non-destructive so rollback retains audit history. EF rollback is explicitly blocked so the migration-history record and Inventory audit data remain aligned.
 - Day 5 follow-up: the migration history confirms the Day 5 migration is applied. Browser checkout and post-Day5 data-count comparison remain unverified because the configured database is not a safe test database.
 - Day 6 follow-up: migration application is confirmed. Browser verification and independent post-migration table/constraint/record-count inspection remain unverified.
 - Git: Day 7 changes are under review; preserve the existing CategoriesController.cs local edit and exclude unrelated untracked siblings.

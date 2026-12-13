@@ -81,7 +81,7 @@ The API reads its SQL Server and JWT settings from configuration. Values were no
 - JWT validation requires issuer, audience, signing key and expiration; the decoded signing key must be at least 256 bits. Authentication middleware precedes authorization middleware, and API role attributes enforce customer/admin boundaries.
 - Angular authentication/role guards return UrlTrees for redirects. Customer users denied Admin routes return to `/catalogue`; invalid or unknown-role sessions return to `/login`.
 - Inventory changes use a conditional atomic update to `Products.StockQuantity` within a transaction and append the corresponding `Inventory` audit row. This preserves stock consistency under concurrent adjustments; a live SQL contention/load test was not run.
-- The Day 6 migration rollback intentionally retains the Inventory audit table and rows. Migration application is additive and does not recreate existing business tables.
+- The Day 6 migration rollback is explicitly blocked to retain the Inventory audit table, rows, and matching migration-history record. Migration application is additive and does not recreate existing business tables.
 
 ## Day 7 verification limits
 

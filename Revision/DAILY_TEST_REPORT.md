@@ -68,7 +68,7 @@
 | Frontend production build | Passed | `npm run build`; production bundle generated successfully. |
 | SQL Server connectivity | Passed | Read-only `dotnet ef migrations list` reached SQL Server and queried migration history. EF tools 10.0.14 emitted a version warning against runtime 10.0.15. |
 | Migration history | Passed | Day 4 `20261212155257_Day4CartSchemaAlignment`, Day 5 `20261212162046_Day5OrdersSchemaAlignment`, and Day 6 `20261213104726_Day6InventoryAudit` are recorded as applied. |
-| Inventory migration | Applied | Guarded additive Day 6 migration ran successfully. Its `Down` path now retains the audit table/data to avoid destructive rollback. Independent post-migration schema/row-count catalog comparison was not completed. |
+| Inventory migration | Applied | Guarded additive Day 6 migration ran successfully. Its `Down` path explicitly throws to block rollback and keep audit data aligned with migration history. Independent post-migration schema/row-count catalog comparison was not completed. |
 | CORS and exception behavior | Passed | Tests validate configured Angular origin, untrusted origin rejection, generic 500 ProblemDetails, trace ID, and absence of exception internals in the response. |
 | Frontend guard security | Passed | Invalid sessions return to login; Customer role denial returns to catalogue rather than Admin-only customer management. |
 | Browser end-to-end | Not run | No isolated safe SQL test database was available. No persistent checkout/order or inventory business data was created/changed for testing. |
