@@ -613,4 +613,53 @@ public class AuthIntegrationTests
         Assert.Equal(HttpStatusCode.Forbidden,
             (await admin.PostAsJsonAsync("/api/orders/checkout", ValidCheckoutRequest())).StatusCode);
     }
+
+    [Fact]
+    public async Task InventoryAdjustmentIsAdminOnlyAndCustomerCatalogueReflectsNewStock()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCatalogueAsync(factory);
+
+        using var admin = factory.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30), email: "admin@example.com"));
+        using var customer = CustomerClient(factory);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/inventory")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await customer.PostAsJsonAsync("/api/inventory/1/adjustments", new { quantityChange = 3, reason = "Restock" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync("/api/dashboard/summary")).StatusCode);
+
+        var adjusted = await admin.PostAsJsonAsync("/api/inventory/1/adjustments", new { quantityChange = 3, reason = "Restock delivery" });
+        Assert.Equal(HttpStatusCode.OK, adjusted.StatusCode);
+        using var adjustmentResult = JsonDocument.Parse(await adjusted.Content.ReadAsStringAsync());
+        Assert.Equal(8, adjustmentResult.RootElement.GetProperty("inventory").GetProperty("availableQuantity").GetInt32());
+
+        var catalogue = await customer.GetFromJsonAsync<JsonElement>("/api/catalog/products?q=Phone%20Alpha");
+        Assert.Equal(8, catalogue.GetProperty("items")[0].GetProperty("stockQuantity").GetInt32());
+
+        var rejected = await admin.PostAsJsonAsync("/api/inventory/1/adjustments", new { quantityChange = -9, reason = "Invalid count" });
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ECommerceDbContext>();
+        Assert.Equal(8, (await db.Products.SingleAsync(p => p.ProductId == 1)).StockQuantity);
+        Assert.Single(await db.InventoryAdjustments.ToListAsync());
+    }
+
+    [Fact]
+    public async Task DashboardReturnsAdminAggregatesAndValidatesThreshold()
+    {
+        await using var factory = new AuthApiFactory();
+        await SeedCatalogueAsync(factory);
+        using var admin = factory.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30)));
+
+        var summary = await admin.GetFromJsonAsync<JsonElement>("/api/dashboard/summary?lowStockThreshold=2");
+        Assert.Equal(3, summary.GetProperty("totalProducts").GetInt32());
+        Assert.Equal(12, summary.GetProperty("totalInventoryUnits").GetInt32());
+        Assert.Equal(0, summary.GetProperty("outOfStockProducts").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/dashboard/summary?lowStockThreshold=-1")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/dashboard/sales-by-category")).StatusCode);
+    }
 }

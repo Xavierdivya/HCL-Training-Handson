@@ -78,7 +78,7 @@ namespace ECommerceAPI.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.ToTable("Carts", (string)null);
+                    b.ToTable("Carts");
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.CartItem", b =>
@@ -106,7 +106,7 @@ namespace ECommerceAPI.Migrations
                         .IsUnique()
                         .HasDatabaseName("UQ_CartItems_Cart_Product");
 
-                    b.ToTable("CartItems", (string)null);
+                    b.ToTable("CartItems");
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.Category", b =>
@@ -134,7 +134,7 @@ namespace ECommerceAPI.Migrations
                     b.HasIndex("CategoryName")
                         .IsUnique();
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.Customer", b =>
@@ -178,7 +178,51 @@ namespace ECommerceAPI.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Customers", (string)null);
+                    b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("ECommerceAPI.Models.InventoryAdjustment", b =>
+                {
+                    b.Property<int>("InventoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryId"));
+
+                    b.Property<DateTime>("AdjustedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getutcdate()");
+
+                    b.Property<string>("AdjustedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityAfter")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityChange")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("InventoryId");
+
+                    b.HasIndex("ProductId", "AdjustedAt");
+
+                    b.ToTable("Inventory", null, t =>
+                        {
+                            t.HasCheckConstraint("CHK_Inventory_QuantityAfter", "[QuantityAfter] >= 0");
+
+                            t.HasCheckConstraint("CHK_Inventory_QuantityChange", "[QuantityChange] <> 0");
+                        });
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.Order", b =>
@@ -341,7 +385,7 @@ namespace ECommerceAPI.Migrations
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Products", (string)null);
+                    b.ToTable("Products");
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.User", b =>
@@ -379,7 +423,7 @@ namespace ECommerceAPI.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("ECommerceAPI.Models.Address", b =>
@@ -423,6 +467,18 @@ namespace ECommerceAPI.Migrations
                         .HasConstraintName("FK_CartItems_Products");
 
                     b.Navigation("Cart");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("ECommerceAPI.Models.InventoryAdjustment", b =>
+                {
+                    b.HasOne("ECommerceAPI.Models.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Inventory_Products");
 
                     b.Navigation("Product");
                 });

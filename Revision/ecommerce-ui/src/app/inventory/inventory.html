@@ -1,0 +1,16 @@
+<section class="inventory-page">
+  <header><div><p class="eyebrow">ADMINISTRATION</p><h1>Inventory management</h1><p>Stock adjustments are recorded with an Admin and reason.</p></div><button type="button" (click)="refresh()" [disabled]="store.loading()">Refresh</button></header>
+  <p class="error" role="alert" *ngIf="store.error()">{{ store.error() }}</p><p *ngIf="store.loading()" role="status">Loading inventory…</p>
+  <div class="inventory-layout">
+    <section class="inventory-list" aria-label="Inventory products"><table><thead><tr><th>Product</th><th>Category</th><th>Available</th><th>Status</th><th></th></tr></thead><tbody>
+      <tr *ngFor="let item of store.items()" [class.selected]="selectedProduct()?.productId === item.productId"><td>{{ item.productName }}</td><td>{{ item.categoryName }}</td><td>{{ item.availableQuantity }}</td><td>{{ !item.isActive ? 'Inactive' : item.availableQuantity === 0 ? 'Out of stock' : item.availableQuantity <= store.lowStockThreshold() ? 'Low stock' : 'Available' }}</td><td><button type="button" (click)="selectProduct(item)">Adjust</button></td></tr>
+    </tbody></table></section>
+    <section class="adjustment-panel" *ngIf="selectedProduct() as selected"><h2>Adjust {{ selected.productName }}</h2><p>Current available stock: <strong>{{ selected.availableQuantity }}</strong></p>
+      <form [formGroup]="adjustmentForm" (ngSubmit)="submitAdjustment()"><label for="quantityChange">Quantity change</label><input id="quantityChange" type="number" formControlName="quantityChange" step="1" />
+        <small>Add stock with a positive number or remove stock with a negative number. Zero is not allowed.</small><p class="field-error" *ngIf="adjustmentForm.controls.quantityChange.touched && adjustmentForm.controls.quantityChange.invalid">Enter a non-zero whole-number adjustment.</p>
+        <label for="reason">Reason</label><textarea id="reason" formControlName="reason" maxlength="250"></textarea><p class="field-error" *ngIf="adjustmentForm.controls.reason.touched && adjustmentForm.controls.reason.invalid">Enter a reason between 3 and 250 characters.</p>
+        <button type="submit" [disabled]="adjustmentForm.invalid || submitting()">{{ submitting() ? 'Saving…' : 'Save adjustment' }}</button></form>
+      <h3>Adjustment history</h3><p *ngIf="store.history().length === 0">No stock adjustments recorded.</p><ul><li *ngFor="let entry of store.history()"><strong>{{ entry.quantityChange > 0 ? '+' : '' }}{{ entry.quantityChange }}</strong> → {{ entry.quantityAfter }} · {{ entry.reason }} · {{ entry.adjustedAt | date:'short' }}</li></ul>
+    </section>
+  </div>
+</section>

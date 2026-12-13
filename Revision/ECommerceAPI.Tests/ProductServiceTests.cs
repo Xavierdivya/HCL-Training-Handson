@@ -141,6 +141,25 @@ namespace ECommerceAPI.Tests
         }
 
         [Fact]
+        public async Task UpdateAsync_StockChangeMustUseInventoryAdjustment()
+        {
+            _mockRepository.Setup(r => r.CategoryExistsAsync(1)).ReturnsAsync(true);
+            _mockRepository.Setup(r => r.GetByIdAsync(10)).ReturnsAsync(new Product
+            {
+                ProductId = 10, ProductName = "Phone", Price = 100, StockQuantity = 5,
+                CategoryId = 1, IsActive = true
+            });
+            var dto = new ProductUpdateDto
+            {
+                ProductName = "Phone", Price = 100, StockQuantity = 8,
+                CategoryId = 1, IsActive = true
+            };
+
+            await Assert.ThrowsAsync<ArgumentException>(() => _service.UpdateAsync(10, dto));
+            _mockRepository.Verify(r => r.UpdateAsync(It.IsAny<Product>()), Times.Never);
+        }
+
+        [Fact]
         public async Task DeleteAsync_ProductNotFound_ReturnsFalse()
         {
             // Arrange

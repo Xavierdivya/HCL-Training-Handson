@@ -13,6 +13,7 @@ flowchart LR
   Catalog[Catalogue service]
   CartState[Cart service / BehaviorSubject]
   Orders[Order service]
+  AdminState[Admin dashboard / inventory signals]
   API[ASP.NET Core API]
   EF[EF Core DbContext]
   SQL[(SQL Server)]
@@ -23,6 +24,7 @@ flowchart LR
   Catalog --> API
   CartState --> API
   Orders --> API
+  AdminState --> API
   API --> EF --> SQL
 ```
 
@@ -50,6 +52,14 @@ flowchart LR
 - Customers can list and view only their own orders; an attempt to read another customer's order returns Not Found. Customers can cancel eligible pending orders, restoring stock and recording a refund status. Admins can manage permitted order status transitions.
 - Angular uses reactive form groups and controls, a dynamic address-line `FormArray`, built-in and custom validation, RxJS HTTP observables, and async-pipe rendering for cart/order data.
 
+## Day 6 inventory and dashboard behavior
+
+- `Products.StockQuantity` remains the canonical available stock used by catalogue, cart and checkout. `Inventory` is an append-only adjustment history table with product FK, signed quantity change, resulting quantity, reason, Admin identity and UTC timestamp; it does not duplicate current stock or backfill existing product records.
+- Admin-only endpoints are `GET /api/inventory`, `GET /api/inventory/{productId}/history`, `POST /api/inventory/{productId}/adjustments`, `GET /api/dashboard/summary` and `GET /api/dashboard/sales-by-category`.
+- Adjustments reject zero, excessive, negative-result and integer-overflow changes. Relational providers use a conditional atomic stock update and transactionally insert the matching audit record. Product edits cannot bypass the adjustment endpoint, and repository updates save only tracked changed properties so stale product forms do not overwrite concurrent stock updates.
+- Dashboard summary uses database aggregates for products, stock, customers, orders and successful payments. Sales are grouped by category using order-item price snapshots and successful payments. Catalogue reads naturally return updated stock from the canonical Products row.
+- The Angular Admin routes use a shared Signals store, `computed` low-stock/chart state, an `effect` that persists the threshold in browser session storage, and OnPush change detection.
+
 ## Existing database and migration strategy
 
 The repository initially had no EF migration history or model snapshot. Inspection of the configured SQL Server showed that `Carts` and `CartItems` already existed and that carts belong to `Customers` through `CustomerId`. Existing item rows have a unique `(CartId, ProductId)` index. Orders, OrderItems, Payments and Addresses also existed with their primary foreign keys, check constraints and unique indexes. The implementation preserves these tables and maps EF entities to them; it does not recreate them or alter their business rows.
@@ -57,6 +67,8 @@ The repository initially had no EF migration history or model snapshot. Inspecti
 New auth registrations create a matching Customer profile when one does not already exist, allowing the current email claim to resolve to the existing cart ownership key. Existing Customer rows are left intact. Migration `20261212155257_Day4CartSchemaAlignment` checks the existing columns, adds a customer lookup index and a product lookup index, and records the migration. It was applied successfully to the configured SQL Server.
 
 Migration `20261212162046_Day5OrdersSchemaAlignment` validates the existing order tables, relationships, constraints and indexes, adds lookup indexes for address/customer/order-item product relationships, and records the migration. It was applied successfully. Existing records were preserved. The configured SQL Server could not be reconnected to for a final metadata/count query after migration; the EF migration command itself reported success.
+
+Migration `20261213104726_Day6InventoryAudit` adds the adjustment history table and its product FK, checks and history index. Its SQL first aborts if `dbo.Inventory` already exists, so an unknown existing table is never replaced. The SQL Server host could not be located from this environment, so the current Inventory schema was not confirmed and this migration was not applied. It must be inspected before applying; the migration does not update, delete or drop existing business rows.
 
 ## Configuration
 

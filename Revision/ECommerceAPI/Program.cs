@@ -43,6 +43,7 @@ builder.Services.AddScoped<IProductService, ProductService>();
 // Authentication services
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IPaymentSimulator, SimulatedPaymentProcessor>();
 builder.Services.AddScoped<
     Microsoft.AspNetCore.Identity.PasswordHasher<

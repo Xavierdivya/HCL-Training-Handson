@@ -1,0 +1,17 @@
+<section class="dashboard">
+  <header class="page-heading"><div><p class="eyebrow">ADMINISTRATION</p><h1>Dashboard</h1><p>Store activity and stock overview.</p></div><div class="actions"><label>Low stock threshold <input type="number" min="0" max="1000000" [value]="store.lowStockThreshold()" (change)="setThreshold($event)"></label><button type="button" (click)="refresh()" [disabled]="store.loading()">Refresh</button></div></header>
+  <p class="error" role="alert" *ngIf="store.error()">{{ store.error() }}</p>
+  <p *ngIf="store.loading()" role="status">Loading dashboard…</p>
+  <ng-container *ngIf="store.summary() as summary">
+    <div class="stat-grid">
+      <article><span>Products</span><strong>{{ summary.totalProducts }}</strong></article><article><span>Customers</span><strong>{{ summary.totalCustomers }}</strong></article>
+      <article><span>Orders</span><strong>{{ summary.totalOrders }}</strong></article><article><span>Pending orders</span><strong>{{ summary.pendingOrders }}</strong></article>
+      <article><span>Units in stock</span><strong>{{ summary.totalInventoryUnits }}</strong></article><article><span>Low stock</span><strong>{{ summary.lowStockProducts }}</strong></article>
+      <article><span>Out of stock</span><strong>{{ summary.outOfStockProducts }}</strong></article><article><span>Successful payments</span><strong>{{ summary.successfulPaymentRevenue | currency:'INR' }}</strong></article>
+    </div>
+  </ng-container>
+  <section class="sales-panel"><h2>Sales by category</h2><p *ngIf="store.salesByCategory().length === 0 && !store.loading()">No completed sales yet.</p>
+    <div class="sales-row" *ngFor="let item of store.salesByCategory()"><div class="sales-label"><strong>{{ item.categoryName }}</strong><span>{{ item.unitsSold }} units · {{ item.revenue | currency:'INR' }}</span></div><div class="bar-track"><div class="bar" [style.width.%]="item.revenue / highestCategoryRevenue() * 100"></div></div></div>
+  </section>
+  <a class="inventory-link" routerLink="/inventory">Manage inventory and stock adjustments →</a>
+</section>
