@@ -9,12 +9,15 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using ECommerceAPI.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 builder.Services.AddDbContext<ECommerceDbContext>(options =>
     options.UseSqlServer(
@@ -100,6 +103,8 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -127,6 +132,8 @@ if (!app.Environment.IsEnvironment("Testing"))
         !string.IsNullOrWhiteSpace(adminPassword))
     {
         using var scope = app.Services.CreateScope();
+
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
         var db = scope.ServiceProvider
             .GetRequiredService<ECommerceDbContext>();
@@ -157,7 +164,7 @@ if (!app.Environment.IsEnvironment("Testing"))
             db.Users.Add(admin);
             await db.SaveChangesAsync();
 
-            Console.WriteLine("Initial Admin account created.");
+            logger.LogInformation("Initial Admin account created.");
         }
     }
 }

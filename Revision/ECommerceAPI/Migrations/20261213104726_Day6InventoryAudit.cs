@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -48,8 +48,7 @@ namespace ECommerceAPI.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Inventory");
+            migrationBuilder.Sql("THROW 51000, 'The Inventory audit migration cannot be rolled back because it contains business history.', 1;");
         }
     }
 }

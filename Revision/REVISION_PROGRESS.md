@@ -53,3 +53,20 @@
 ## Exact next step
 
 Restore safe SQL Server access to confirm and apply the guarded Day 6 migration. Then wait for approval before starting Day 7.
+
+## Day 7 - Full integration and quality assurance (13 December 2026)
+
+- Backend quality: global safe ProblemDetails exception handling and structured exception/seed logging added; CORS policy and safe exception response covered by WebApplicationFactory tests. JWT validation, middleware order, role boundaries, cart/checkout/order/inventory/dashboard authorization and API flows reviewed by the passing integration suite.
+- Frontend quality: authentication and role guards now return redirect UrlTrees. Unauthorized customers go to the customer catalogue instead of the Admin-only customer management route, avoiding a redirect loop.
+- Backend tests: 51 passed, 0 failed, 0 skipped. Cobertura: 1,129 / 3,340 lines (33.8%); 230 / 380 branches (60.5%).
+- Frontend tests: 98 passed across 24 files. Coverage collection was unavailable because neither `@vitest/coverage-v8` nor `@vitest/coverage-istanbul` is installed.
+- Backend build: passed, 0 warnings and 0 errors. Frontend production build: passed.
+- Database: SQL Server connectivity confirmed by read-only EF migration listing. Day 4, Day 5 and Day 6 migration IDs are recorded in `__EFMigrationsHistory`. Day 6 additive Inventory migration applied successfully; no business table was recreated. No checkout/order workflow writes were run against the configured database. Final row-count/schema catalog comparison and browser E2E remain unverified.
+- Migration safety: Day6 Inventory migration `Down` was made non-destructive so rollback retains audit history. EF rollback is explicitly blocked so the migration-history record and Inventory audit data remain aligned.
+- Day 5 follow-up: the migration history confirms the Day 5 migration is applied. Browser checkout and post-Day5 data-count comparison remain unverified because the configured database is not a safe test database.
+- Day 6 follow-up: migration application is confirmed. Browser verification and independent post-migration table/constraint/record-count inspection remain unverified.
+- Git: Day 7 changes are under review; preserve the existing CategoriesController.cs local edit and exclude unrelated untracked siblings.
+
+## Pending
+
+- Day 8 - Final release and submission (not started).

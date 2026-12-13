@@ -18,6 +18,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
 
 namespace ECommerceAPI.Tests;
 
@@ -30,6 +32,7 @@ public class AuthApiFactory : WebApplicationFactory<Program>
     public static readonly string TestKeyBase64 =
         Convert.ToBase64String(Encoding.UTF8.GetBytes("IntegrationTestSigningKeyAtLeast32Bytes!"));
     public IPaymentSimulator? PaymentSimulatorOverride { get; set; }
+    public IInventoryService? InventoryServiceOverride { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -45,6 +48,11 @@ public class AuthApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IPaymentSimulator>();
             services.AddSingleton<IPaymentSimulator>(PaymentSimulatorOverride ?? new SimulatedPaymentProcessor());
+            if (InventoryServiceOverride is not null)
+            {
+                services.RemoveAll<IInventoryService>();
+                services.AddSingleton(InventoryServiceOverride);
+            }
             services.RemoveAll<DbContextOptions<ECommerceDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<ECommerceDbContext>>();
             services.RemoveAll<ECommerceDbContext>();
@@ -661,5 +669,47 @@ public class AuthIntegrationTests
         Assert.Equal(0, summary.GetProperty("outOfStockProducts").GetInt32());
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/dashboard/summary?lowStockThreshold=-1")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/dashboard/sales-by-category")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cors_AllowsConfiguredAngularOriginAndRejectsOtherOrigins()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+
+        using var allowed = new HttpRequestMessage(HttpMethod.Options, "/api/catalog/products");
+        allowed.Headers.Add("Origin", "http://localhost:4200");
+        allowed.Headers.Add("Access-Control-Request-Method", "GET");
+        var allowedResponse = await client.SendAsync(allowed);
+        Assert.Equal(HttpStatusCode.NoContent, allowedResponse.StatusCode);
+        Assert.Equal("http://localhost:4200", allowedResponse.Headers.GetValues("Access-Control-Allow-Origin").Single());
+
+        using var denied = new HttpRequestMessage(HttpMethod.Options, "/api/catalog/products");
+        denied.Headers.Add("Origin", "https://untrusted.example");
+        denied.Headers.Add("Access-Control-Request-Method", "GET");
+        var deniedResponse = await client.SendAsync(denied);
+        Assert.False(deniedResponse.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task UnhandledApiException_ReturnsSafeProblemDetails()
+    {
+        await using var factory = new AuthApiFactory();
+        var brokenInventory = new Mock<IInventoryService>();
+        brokenInventory.Setup(service => service.GetDashboardSummaryAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("private implementation detail"));
+        factory.InventoryServiceOverride = brokenInventory.Object;
+
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            CreateJwtToken(AuthApiFactory.TestKeyBase64, "Admin", DateTime.UtcNow.AddMinutes(30)));
+
+        using var response = await client.GetAsync("/api/dashboard/summary");
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("The request could not be completed.", body.RootElement.GetProperty("detail").GetString());
+        Assert.DoesNotContain("private implementation detail", body.RootElement.GetRawText());
+        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("traceId").GetString()));
     }
 }
