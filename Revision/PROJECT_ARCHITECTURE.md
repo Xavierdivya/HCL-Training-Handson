@@ -1,88 +1,85 @@
 # Project Architecture
 
-## Application layout
+## Technology and application layout
 
-- `ECommerceAPI`: ASP.NET Core Web API, EF Core SQL Server context, controllers, services, repositories, DTOs and migrations.
-- `ECommerceAPI.Tests`: xUnit, Moq and WebApplicationFactory tests. API integration tests use EF Core InMemory so they do not write application rows to the configured database.
-- `ecommerce-ui`: standalone Angular application using Router, Reactive Forms, HttpClient, RxJS and Vitest.
+- Backend: ASP.NET Core Web API targeting net10.0, EF Core SQL Server provider, dependency-injected controllers/services, JWT bearer authentication and Swagger.
+- Backend tests: xUnit, Moq, WebApplicationFactory and EF Core InMemory for isolated API integration tests.
+- Frontend: standalone Angular application, Angular Router, Reactive Forms, HttpClient, RxJS 7 and Vitest.
+- Frontend development URL: http://localhost:4200. The current Angular services use API base URL http://localhost:5259.
+- Backend launch profile: http, http://localhost:5259. Swagger UI is enabled in Development.
 
-```mermaid
-flowchart LR
-  Browser[Angular standalone UI]
-  Auth[JWT auth service]
-  Catalog[Catalogue service]
-  CartState[Cart service / BehaviorSubject]
-  Orders[Order service]
-  AdminState[Admin dashboard / inventory signals]
-  API[ASP.NET Core API]
-  EF[EF Core DbContext]
-  SQL[(SQL Server)]
-  Browser --> Auth
-  Browser --> Catalog
-  Browser --> CartState
-  Auth --> API
-  Catalog --> API
-  CartState --> API
-  Orders --> API
-  AdminState --> API
-  API --> EF --> SQL
-```
+## Architecture overview
 
-## Roles and routes
+The Angular application calls the ASP.NET Core API over HTTP. A functional authentication interceptor attaches the JWT to authorized requests. The API validates JWT signature, issuer, audience and lifetime, then applies endpoint role policies. Controllers delegate business workflows to services and EF Core accesses SQL Server.
 
-- Customer and Admin can read active catalogue products and categories through `GET /api/catalog/products` and `GET /api/catalog/categories`.
-- Product/category management endpoints remain Admin-only.
-- Customer listing and CRUD endpoints are Admin-only.
-- Cart endpoints require the Customer role and resolve the matching `Customers` profile using the email claim in the validated JWT. A caller cannot provide another customer's ID.
-- Angular customer routes include `/catalogue` and `/cart`. Admin management routes include `/products`, `/categories` and `/customers`.
-- Checkout, order history, order detail and confirmation routes are customer-protected. Order APIs scope customer reads and cancellation to the authenticated profile; Admin can review all orders and manage statuses.
+### Authentication and authorization
 
-## Day 4 API behavior
+- POST /api/auth/register and POST /api/auth/login are the public registration/login endpoints.
+- Passwords are stored as hashes through ASP.NET Core PasswordHasher; raw passwords are not persisted.
+- Signed JWTs contain identity, email and role claims. Startup requires issuer, audience and a base64 signing key that decodes to at least 32 bytes.
+- Customers and Admins can read active catalogue products/categories. Product, category and customer management routes are Admin-only.
+- Cart and checkout require Customer. Customer order reads/cancellation are scoped to the authenticated email/profile; Admin can view orders and update order status.
+- Inventory and dashboard endpoints are Admin-only.
+- Angular routes include auth/role guards. Invalid sessions return to login; a Customer denied an Admin route returns to the catalogue.
 
-- Catalogue search accepts `q`, `categoryId`, `minPrice`, `maxPrice`, `sort`, `page` and `pageSize`. It returns page metadata and active products only.
-- Cart endpoints are `GET /api/cart`, `POST /api/cart/items`, `PUT /api/cart/items/{productId}` and `DELETE /api/cart/items/{productId}`.
-- Adding an existing product increments its line quantity. Adds and updates that exceed current stock return `409 Conflict`.
-- Cart responses calculate totals from the current product price. Checkout and price snapshots are Day 5 work.
-- Angular catalogue query streams use `debounceTime`, `combineLatest`, `switchMap`, `shareReplay` and the `async` pipe. `CartService` publishes cart changes through a `BehaviorSubject`.
+## Database tables and relationships
 
-## Day 5 checkout and order behavior
+- Users stores login identity, password hash, active state and role. Customer registration also creates/resolves a Customers profile by normalized email; there is no database FK between Users and Customers.
+- Categories has a one-to-many relationship with Products.
+- Customers relates to Carts, Addresses and Orders by CustomerId.
+- Carts has CartItems; each CartItem references one Product. A unique CartId/ProductId index prevents duplicate cart lines.
+- Orders references a Customer and shipping Address. OrderItems references an Order and Product and stores the unit-price snapshot.
+- Payments has a unique OrderId relationship to Orders.
+- Inventory is append-only stock-adjustment audit history referencing Products. Products.StockQuantity remains the canonical available stock.
+- Foreign keys are configured to restrict deletes for transactional/business records.
 
-- `POST /api/orders/checkout` accepts a shipping address and payment method. Product IDs, quantities, prices and totals are resolved or calculated by the server from the authenticated customer's cart and active product records.
-- Checkout creates an Address, Order, OrderItems and Payment record. For relational providers it reserves stock with a conditional database update inside a transaction, simulates payment, clears the cart only after payment success, and commits. A failed simulated payment rolls back the transaction and preserves the cart. The InMemory test provider uses compensating cleanup because it does not support relational transactions.
-- Customers can list and view only their own orders; an attempt to read another customer's order returns Not Found. Customers can cancel eligible pending orders, restoring stock and recording a refund status. Admins can manage permitted order status transitions.
-- Angular uses reactive form groups and controls, a dynamic address-line `FormArray`, built-in and custom validation, RxJS HTTP observables, and async-pipe rendering for cart/order data.
+## API modules
 
-## Day 6 inventory and dashboard behavior
+| Module | Routes | Access |
+| --- | --- | --- |
+| Authentication | POST /api/auth/register, POST /api/auth/login | Public |
+| Catalogue | GET /api/catalog/products, GET /api/catalog/categories | Customer or Admin |
+| Product management | GET/GET by ID/POST/PUT/DELETE /api/products | Admin |
+| Category management | GET/GET by ID/POST/PUT/DELETE /api/categories | Admin |
+| Customer management | GET/GET by ID/POST/PUT/DELETE /api/customers | Admin |
+| Cart | GET /api/cart; POST /api/cart/items; PUT or DELETE /api/cart/items/{productId} | Customer |
+| Orders | POST /api/orders/checkout; GET /api/orders; GET /api/orders/{id}; POST /api/orders/{id}/cancel; PATCH /api/orders/{id}/status | Customer/Admin, with checkout Customer-only and status update Admin-only |
+| Inventory | GET /api/inventory; GET /api/inventory/{productId}/history; POST /api/inventory/{productId}/adjustments | Admin |
+| Dashboard | GET /api/dashboard/summary; GET /api/dashboard/sales-by-category | Admin |
 
-- `Products.StockQuantity` remains the canonical available stock used by catalogue, cart and checkout. `Inventory` is an append-only adjustment history table with product FK, signed quantity change, resulting quantity, reason, Admin identity and UTC timestamp; it does not duplicate current stock or backfill existing product records.
-- Admin-only endpoints are `GET /api/inventory`, `GET /api/inventory/{productId}/history`, `POST /api/inventory/{productId}/adjustments`, `GET /api/dashboard/summary` and `GET /api/dashboard/sales-by-category`.
-- Adjustments reject zero, excessive, negative-result and integer-overflow changes. Relational providers use a conditional atomic stock update and transactionally insert the matching audit record. Product edits cannot bypass the adjustment endpoint, and repository updates save only tracked changed properties so stale product forms do not overwrite concurrent stock updates.
-- Dashboard summary uses database aggregates for products, stock, customers, orders and successful payments. Sales are grouped by category using order-item price snapshots and successful payments. Catalogue reads naturally return updated stock from the canonical Products row.
-- The Angular Admin routes use a shared Signals store, `computed` low-stock/chart state, an `effect` that persists the threshold in browser session storage, and OnPush change detection.
+Catalogue search supports q, categoryId, minPrice, maxPrice, sort, page and pageSize. Page size is capped at 100. Supported sort keys include name/nameasc, namedesc, price/priceasc and pricedesc.
 
-## Existing database and migration strategy
+## Frontend routes and workflows
 
-The repository initially had no EF migration history or model snapshot. Inspection of the configured SQL Server showed that `Carts` and `CartItems` already existed and that carts belong to `Customers` through `CustomerId`. Existing item rows have a unique `(CartId, ProductId)` index. Orders, OrderItems, Payments and Addresses also existed with their primary foreign keys, check constraints and unique indexes. The implementation preserves these tables and maps EF entities to them; it does not recreate them or alter their business rows.
+- /register and /login: account registration and login.
+- /catalogue: active catalogue, product search, category/price filters, sorting and pagination.
+- /cart: customer cart operations.
+- /checkout and /order-confirmation/:id: validated checkout and payment result flow.
+- /orders and /orders/:id: order history and detail.
+- /products, /categories, /customers: Admin management.
+- /inventory and /dashboard: Admin stock/audit and aggregate views.
+- RxJS streams, Subjects/BehaviorSubjects, operators and async pipe support catalogue/cart flows. Angular Signals, computed state and effects support Admin dashboard/inventory views.
 
-New auth registrations create a matching Customer profile when one does not already exist, allowing the current email claim to resolve to the existing cart ownership key. Existing Customer rows are left intact. Migration `20261212155257_Day4CartSchemaAlignment` checks the existing columns, adds a customer lookup index and a product lookup index, and records the migration. It was applied successfully to the configured SQL Server.
+## Cart, checkout, orders and payment
 
-Migration `20261212162046_Day5OrdersSchemaAlignment` validates the existing order tables, relationships, constraints and indexes, adds lookup indexes for address/customer/order-item product relationships, and records the migration. It was applied successfully. Existing records were preserved. The configured SQL Server could not be reconnected to for a final metadata/count query after migration; the EF migration command itself reported success.
+Cart ownership is resolved from the authenticated customer profile. Duplicate product additions update the existing line; stock is checked against the product record. Checkout reads trusted product prices and stock from the database, reserves stock transactionally, creates order/address/items/payment records, then commits after simulated payment succeeds. Failed payment rolls back relational-provider work and leaves the cart available. Payment is simulated; this project does not integrate a payment gateway.
 
-Migration `20261213104726_Day6InventoryAudit` adds the adjustment history table and its product FK, checks and history index. Its SQL first aborts if `dbo.Inventory` already exists, so an unknown existing table is never replaced. The SQL Server host could not be located from this environment, so the current Inventory schema was not confirmed and this migration was not applied. It must be inspected before applying; the migration does not update, delete or drop existing business rows.
+## Inventory and dashboard
 
-## Configuration
+Inventory adjustments validate quantities and resulting stock. On relational providers, an atomic conditional update changes Products.StockQuantity in a transaction paired with an Inventory audit row. Dashboard summaries use LINQ/database aggregates and category sales grouping. The multi-client SQL contention path has not been load-tested.
 
-The API reads its SQL Server and JWT settings from configuration. Values were not copied into this document. The Angular API URL remains configured in the existing service pattern at `http://localhost:5259`.
+## Migration and configured database status
 
-## Day 7 quality and security behavior
+Applied EF migrations, verified in SQL Server migration history:
 
-- `ApiExceptionHandler` catches unhandled API exceptions, logs method/path/trace ID with the exception, and returns generic RFC-style ProblemDetails with a trace ID. Internal exception details are not returned to callers.
-- CORS permits the configured Angular development origin (`http://localhost:4200`) with API headers and methods. Regression integration tests verify that configured origins receive CORS headers and an untrusted origin does not.
-- JWT validation requires issuer, audience, signing key and expiration; the decoded signing key must be at least 256 bits. Authentication middleware precedes authorization middleware, and API role attributes enforce customer/admin boundaries.
-- Angular authentication/role guards return UrlTrees for redirects. Customer users denied Admin routes return to `/catalogue`; invalid or unknown-role sessions return to `/login`.
-- Inventory changes use a conditional atomic update to `Products.StockQuantity` within a transaction and append the corresponding `Inventory` audit row. This preserves stock consistency under concurrent adjustments; a live SQL contention/load test was not run.
-- The Day 6 migration rollback is explicitly blocked to retain the Inventory audit table, rows, and matching migration-history record. Migration application is additive and does not recreate existing business tables.
+- 20261212155257_Day4CartSchemaAlignment
+- 20261212162046_Day5OrdersSchemaAlignment
+- 20261213104726_Day6InventoryAudit
 
-## Day 7 verification limits
+The existing Cart, CartItem, Order, OrderItem, Payment and Address tables were retained. Read-only catalog checks found the required foreign keys enabled/trusted, expected unique/lookup indexes, and enabled/trusted business checks. Inventory columns, identity/default, Product FK, checks and history index match the EF model and Day6 migration. Aggregate counts were Products 9, Orders 3, OrderItems 4, Payments 3, Addresses 4; Inventory had 0 rows. Counts match the earlier baseline. No business values were selected or changed.
 
-The configured database migration history was queried read-only and reports the Day 4, Day 5 and Day 6 migration IDs. Browser end-to-end checkout/admin workflows were not run because the configured database is not an isolated test database. Frontend coverage instrumentation is not configured: install a supported Vitest coverage provider before collecting Angular coverage. Backend coverage from the Day 7 test run is 33.8% lines and 60.5% branches.
+The Day6 migration is guarded against an unexpected pre-existing Inventory table. Its Down migration explicitly throws so a rollback cannot remove the migration-history record while leaving audit data behind. Do not attempt rollback without a separate data-preserving migration plan.
+
+## Quality verification and limits
+
+Day8 final run: 51/51 backend tests passed; 98/98 frontend tests passed; backend build succeeded with zero warnings/errors; Angular production build succeeded. Backend coverage collected on Day7 was 33.8% line and 60.5% branch. Frontend coverage instrumentation is unavailable because no supported Vitest provider is installed. Browser customer/Admin workflows and SQL stock contention tests are NOT VERIFIED because no isolated safe test environment was available.
