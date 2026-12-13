@@ -44,7 +44,8 @@ namespace ECommerceAPI.Repositories
 
         public async Task UpdateAsync(Product product)
         {
-            _context.Products.Update(product);
+            // ProductService loads this entity in the same context. Marking the full
+            // entity Modified would overwrite stock changed concurrently by checkout.
             await _context.SaveChangesAsync();
         }
 

@@ -3,8 +3,8 @@
 ## Current status
 
 - Current branch: `revision` (tracking `origin/revision`)
-- Work completed in this session: Day 3 authorization verification/fix, Day 4 product catalogue and cart, and Day 5 checkout and order management
-- Day 5 code commit: pending verification and push
+- Work completed in this session: Day 3 authorization verification/fix, Day 4 product catalogue and cart, Day 5 checkout and order management, and Day 6 inventory/dashboard implementation
+- Day 5 code commit: `60d86736657fb8f7288d7b52db0614899ea3f9ed` - pushed to `origin/revision`
 - Database migrations: Day 4 `20261212155257_Day4CartSchemaAlignment` and Day 5 `20261212162046_Day5OrdersSchemaAlignment` applied successfully to the configured SQL Server database
 
 ## Completed days
@@ -12,10 +12,10 @@
 - **Day 3 — Authentication and authorization:** Existing tests and builds passed. Customer management is Admin-only. Product/category management remains Admin-only; customer and admin catalogue reads are available through `/api/catalog`.
 - **Day 4 — Product search and shopping cart:** Added paginated catalogue search/filter/sort, customer-specific cart APIs and Angular catalogue/cart screens. Stock checks and duplicate item merging are covered by integration tests.
 - **Day 5 - Checkout and order management:** Added trusted-price checkout, transactional stock reservation and simulated payment, customer-scoped order history/details/cancellation, Admin status management, and Angular checkout, confirmation, history and details pages.
+- **Day 6 - Inventory and Admin dashboard:** Added Admin-only inventory and dashboard APIs, bounded atomic stock adjustments with audit history, stock-consistent product updates, LINQ dashboard aggregates, and Angular Signals-based dashboard/inventory pages.
 
 ## Pending days
 
-- Day 6 — Inventory and admin dashboard
 - Day 7 — Integration and quality assurance
 - Day 8 — Final release and submission
 
@@ -37,13 +37,18 @@
 - Day 5 backend tests: 41 passed, 0 failed, 0 skipped. Frontend tests: 90 passed across 21 test files.
 - Day 5 backend build: passed, 0 warnings and 0 errors. Frontend production build: passed.
 - Day 5 SQL migration: applied after confirming existing Orders, OrderItems, Payments and Addresses tables and their constraints. It added four lookup indexes and migration history; existing business records were preserved.
+- Day 6 backend tests: 49 passed, 0 failed, 0 skipped. Frontend tests: 98 passed across 24 test files.
+- Day 6 backend build: passed, 0 warnings and 0 errors. Frontend production build: passed.
+- Day 6 migration: generated and reviewed as additive, with a guard that stops if `dbo.Inventory` already exists. It was not applied because the configured SQL Server was unreachable; existing Inventory schema therefore remains unverified.
 - Earlier failures found during implementation (search case sensitivity, reactive form typing, and async test setup) were fixed and the final suites passed.
 
 ## Remaining tasks
 
 - No Day 5 implementation tasks remain. A live browser session against the running API was not performed; checkout/order integration was covered by WebApplicationFactory tests using an in-memory database. A post-migration SQL metadata reconnection attempt timed out, although the migration command itself confirmed successful application.
-- Day 6 remains pending and requires user approval.
+- Day 5 follow-up: browser checkout verification and final post-migration SQL metadata verification remain pending. The Day 5 migration command reported success, but a later metadata reconnect timed out.
+- Day 6 follow-up: apply/verify its migration only after SQL Server access is restored and the existing Inventory schema is confirmed. No configured-database business data was changed for testing.
+- Day 6 browser verification was not run because no safe browser/API test environment was available.
 
 ## Exact next step
 
-After pushing the verified Day 5 commits to `origin/revision`, wait for approval before starting Day 6.
+Restore safe SQL Server access to confirm and apply the guarded Day 6 migration. Then wait for approval before starting Day 7.

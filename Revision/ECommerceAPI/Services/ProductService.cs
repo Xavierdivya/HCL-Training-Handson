@@ -61,10 +61,12 @@ namespace ECommerceAPI.Services
             var product = await _repository.GetByIdAsync(id);
             if (product == null) return false;
 
+            if (dto.StockQuantity != product.StockQuantity)
+                throw new ArgumentException("Use the inventory adjustment endpoint to change stock.");
+
             product.ProductName = dto.ProductName.Trim();
             product.Description = dto.Description;
             product.Price = dto.Price;
-            product.StockQuantity = dto.StockQuantity;
             product.CategoryId = dto.CategoryId;
             product.IsActive = dto.IsActive;
 

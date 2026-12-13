@@ -22,6 +22,7 @@ namespace ECommerceAPI.Data
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<Payment> Payments { get; set; }
+        public DbSet<InventoryAdjustment> InventoryAdjustments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -141,6 +142,22 @@ namespace ECommerceAPI.Data
                 entity.HasIndex(p => p.OrderId).IsUnique().HasDatabaseName("UQ__Payments__C3905BCEE9CEA478");
                 entity.HasOne(p => p.Order).WithOne(o => o.Payment).HasForeignKey<Payment>(p => p.OrderId)
                     .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Payments_Orders");
+            });
+
+            modelBuilder.Entity<InventoryAdjustment>(entity =>
+            {
+                entity.ToTable("Inventory", table =>
+                {
+                    table.HasCheckConstraint("CHK_Inventory_QuantityChange", "[QuantityChange] <> 0");
+                    table.HasCheckConstraint("CHK_Inventory_QuantityAfter", "[QuantityAfter] >= 0");
+                });
+                entity.HasKey(i => i.InventoryId);
+                entity.Property(i => i.Reason).HasMaxLength(250).IsRequired();
+                entity.Property(i => i.AdjustedBy).HasMaxLength(100).IsRequired();
+                entity.Property(i => i.AdjustedAt).HasDefaultValueSql("getutcdate()");
+                entity.HasIndex(i => new { i.ProductId, i.AdjustedAt });
+                entity.HasOne(i => i.Product).WithMany().HasForeignKey(i => i.ProductId)
+                    .OnDelete(DeleteBehavior.Restrict).HasConstraintName("FK_Inventory_Products");
             });
         }
     }

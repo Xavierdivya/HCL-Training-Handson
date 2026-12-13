@@ -90,6 +90,8 @@ describe('App', () => {
     expect(navText).toContain('Customers');
     expect(navText).toContain('Categories');
     expect(navText).toContain('Products');
+    expect(navText).toContain('Dashboard');
+    expect(navText).toContain('Inventory');
 
     fixture.componentInstance.logout();
 
