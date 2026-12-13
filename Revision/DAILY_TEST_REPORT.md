@@ -55,3 +55,33 @@
 
 - Day 5 browser checkout and final SQL metadata checks remain pending; the Day 5 migration command reported success, but the post-migration metadata reconnect timed out.
 - Day 6 migration application and database schema verification require SQL Server access. Do not start Day 7 until the user approves it.
+
+## Day 7 full integration and quality assurance - 13 December 2026
+
+| Check | Result | Details |
+| --- | --- | --- |
+| Backend tests | Passed | 51 passed, 0 failed, 0 skipped. Includes existing auth, catalogue/cart, checkout/orders, inventory/dashboard integration coverage plus CORS and safe global exception response cases. |
+| Backend coverage | Collected | Cobertura: 1,129/3,340 lines (33.8%) and 230/380 branches (60.5%). |
+| Frontend tests | Passed | 98 passed across 24 test files, including auth and role guard redirect behavior. |
+| Frontend coverage | Not collected | `ng test --coverage` stopped because neither `@vitest/coverage-v8` nor `@vitest/coverage-istanbul` is installed. The frontend tests themselves pass without coverage. |
+| Backend build | Passed | `dotnet build ECommerceAPI/ECommerceAPI.csproj --no-restore`; 0 warnings and 0 errors. |
+| Frontend production build | Passed | `npm run build`; production bundle generated successfully. |
+| SQL Server connectivity | Passed | Read-only `dotnet ef migrations list` reached SQL Server and queried migration history. EF tools 10.0.14 emitted a version warning against runtime 10.0.15. |
+| Migration history | Passed | Day 4 `20261212155257_Day4CartSchemaAlignment`, Day 5 `20261212162046_Day5OrdersSchemaAlignment`, and Day 6 `20261213104726_Day6InventoryAudit` are recorded as applied. |
+| Inventory migration | Applied | Guarded additive Day 6 migration ran successfully. Its `Down` path now retains the audit table/data to avoid destructive rollback. Independent post-migration schema/row-count catalog comparison was not completed. |
+| CORS and exception behavior | Passed | Tests validate configured Angular origin, untrusted origin rejection, generic 500 ProblemDetails, trace ID, and absence of exception internals in the response. |
+| Frontend guard security | Passed | Invalid sessions return to login; Customer role denial returns to catalogue rather than Admin-only customer management. |
+| Browser end-to-end | Not run | No isolated safe SQL test database was available. No persistent checkout/order or inventory business data was created/changed for testing. |
+| Stock concurrency | Code reviewed | Atomic conditional SQL update and transaction/audit pairing reviewed; multi-client SQL contention test not run. |
+| Git whitespace review | Passed | `git diff --check` reported no whitespace errors. |
+
+### Day 5 and Day 6 follow-up status
+
+- Day 5 migration application is confirmed by live migration history. Browser checkout and independent post-migration row-count comparison remain unverified.
+- Day 6 migration application is confirmed by live migration history. The migration was reviewed as additive and applied after the earlier schema inspection found no Inventory table. A separate post-apply schema catalog and record-count comparison remains unverified.
+
+### Remaining quality limits
+
+- Frontend coverage needs a supported Vitest coverage provider.
+- Browser customer/admin end-to-end flows were not exercised against a safe isolated test database.
+- API behavior is verified by WebApplicationFactory tests; SQL Server connectivity/history was verified read-only, but no live business workflow was run.

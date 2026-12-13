@@ -48,8 +48,8 @@ namespace ECommerceAPI.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Inventory");
+            // Keep the adjustment history if this migration is rolled back.
+            // Inventory records are business audit data and must not be dropped.
         }
     }
 }

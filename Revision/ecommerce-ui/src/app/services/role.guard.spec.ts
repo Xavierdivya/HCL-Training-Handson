@@ -1,6 +1,6 @@
 
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 
 import { roleGuard } from './role.guard';
 import { TokenService } from './token';
@@ -60,53 +60,32 @@ describe('RoleGuard', () => {
   it('should block Customer from Admin-only access', () => {
     tokenService.saveToken(createToken('Customer'));
 
-    const navigateCalls: any[][] = [];
-    router.navigate = ((commands: any[]) => {
-      navigateCalls.push(commands);
-      return Promise.resolve(true);
-    }) as any;
-
     const result = TestBed.runInInjectionContext(() =>
       roleGuard(['Admin'])({} as any, {} as any)
     );
 
-    expect(result).toBe(false);
-    expect(navigateCalls).toContainEqual(['/customers']);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/catalogue');
   });
 
   it('should remove invalid token and redirect to login', () => {
     tokenService.saveToken('invalid-token');
 
-    const navigateCalls: any[][] = [];
-    router.navigate = ((commands: any[]) => {
-      navigateCalls.push(commands);
-      return Promise.resolve(true);
-    }) as any;
-
     const result = TestBed.runInInjectionContext(() =>
       roleGuard(['Admin'])({} as any, {} as any)
     );
 
-    expect(result).toBe(false);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/login');
     expect(tokenService.getToken()).toBeNull();
-    expect(navigateCalls).toContainEqual(['/login']);
   });
 
   it('should remove expired token and redirect to login', () => {
     tokenService.saveToken(createToken('Admin', -120));
 
-    const navigateCalls: any[][] = [];
-    router.navigate = ((commands: any[]) => {
-      navigateCalls.push(commands);
-      return Promise.resolve(true);
-    }) as any;
-
     const result = TestBed.runInInjectionContext(() =>
       roleGuard(['Admin'])({} as any, {} as any)
     );
 
-    expect(result).toBe(false);
+    expect(router.serializeUrl(result as UrlTree)).toBe('/login');
     expect(tokenService.getToken()).toBeNull();
-    expect(navigateCalls).toContainEqual(['/login']);
   });
 });

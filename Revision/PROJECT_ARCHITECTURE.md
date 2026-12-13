@@ -73,3 +73,16 @@ Migration `20261213104726_Day6InventoryAudit` adds the adjustment history table 
 ## Configuration
 
 The API reads its SQL Server and JWT settings from configuration. Values were not copied into this document. The Angular API URL remains configured in the existing service pattern at `http://localhost:5259`.
+
+## Day 7 quality and security behavior
+
+- `ApiExceptionHandler` catches unhandled API exceptions, logs method/path/trace ID with the exception, and returns generic RFC-style ProblemDetails with a trace ID. Internal exception details are not returned to callers.
+- CORS permits the configured Angular development origin (`http://localhost:4200`) with API headers and methods. Regression integration tests verify that configured origins receive CORS headers and an untrusted origin does not.
+- JWT validation requires issuer, audience, signing key and expiration; the decoded signing key must be at least 256 bits. Authentication middleware precedes authorization middleware, and API role attributes enforce customer/admin boundaries.
+- Angular authentication/role guards return UrlTrees for redirects. Customer users denied Admin routes return to `/catalogue`; invalid or unknown-role sessions return to `/login`.
+- Inventory changes use a conditional atomic update to `Products.StockQuantity` within a transaction and append the corresponding `Inventory` audit row. This preserves stock consistency under concurrent adjustments; a live SQL contention/load test was not run.
+- The Day 6 migration rollback intentionally retains the Inventory audit table and rows. Migration application is additive and does not recreate existing business tables.
+
+## Day 7 verification limits
+
+The configured database migration history was queried read-only and reports the Day 4, Day 5 and Day 6 migration IDs. Browser end-to-end checkout/admin workflows were not run because the configured database is not an isolated test database. Frontend coverage instrumentation is not configured: install a supported Vitest coverage provider before collecting Angular coverage. Backend coverage from the Day 7 test run is 33.8% lines and 60.5% branches.

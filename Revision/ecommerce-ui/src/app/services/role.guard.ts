@@ -12,8 +12,7 @@ export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
 
     if (!token || !tokenService.isTokenValid(token)) {
       tokenService.removeToken();
-      router.navigate(['/login']);
-      return false;
+      return router.createUrlTree(['/login']);
     }
 
     const role = tokenService.getRoleFromToken(token);
@@ -22,7 +21,6 @@ export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
       return true;
     }
 
-    router.navigate(['/customers']);
-    return false;
+    return router.createUrlTree(role === 'Customer' ? ['/catalogue'] : ['/login']);
   };
 };
